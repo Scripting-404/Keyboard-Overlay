@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keyboard Overlay</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_setting">Pengaturan</string>
+    <string name="home_status_title">Status Overlay</string>
+    <string name="home_start_overlay">Mulai Overlay</string>
+    <string name="home_stop_overlay">Hentikan Overlay</string>
+    <string name="home_overlay_active">Aktif</string>
+    <string name="home_overlay_inactive">Tidak Aktif</string>
+    <string name="grant_overlay">Aktifkan Izin Tampil di Atas Aplikasi Lain</string>
+    <string name="grant_notifications">Aktifkan Izin Notifikasi</string>
+    <string name="grant_accessibility">Aktifkan Pembaca Tombol Fisik</string>
+    <string name="virt_overlay">Virtualizer Keyboard &amp; Mouse</string>
+    <string name="virt_notif_text_locked">Overlay aktif · terkunci</string>
+    <string name="virt_notif_text_editing">Mode edit: geser untuk pindah, cubit untuk ubah ukuran</string>
+    <string name="virt_action_exit">Keluar</string>
+    <string name="virt_action_set">Set</string>
+    <string name="virt_action_save">Simpan</string>
+    <string name="virt_toast_edit_on">Mode edit aktif: geser dan cubit (pinch) untuk ubah ukuran keyboard/mouse</string>
+    <string name="virt_toast_saved_locked">Posisi disimpan dan dikunci</string>
+    <string name="code_editor">Kode Visual Kustom (JSON)</string>
+    <string name="apply_code">Terapkan &amp; Simpan Kode</string>
+    <string name="reset_code">Reset ke Preset</string>
+    <string name="mode_keyboard">Hanya Keyboard</string>
+    <string name="mode_mouse">Hanya Kursor Mouse</string>
+    <string name="mode_both">Keduanya (Keyboard + Mouse)</string>
+    <string name="language_label">Bahasa</string>
+    <string name="follow_system">Ikuti Sistem</string>
+    <string name="notif_channel_overlay">Overlay Keyboard &amp; Mouse</string>
+    <string name="hw_input_desc">Hanya membaca penekanan tombol keyboard USB/Bluetooth fisik, untuk menyalakan overlay keyboard. Tidak membaca isi layar atau mengubah input Anda.</string>
+    <string name="info_title">Info</string>
+    <string name="info_app_desc">Overlay keyboard dan mouse mengambang yang bisa dikustomisasi penuh, oleh Scripting 404.</string>
+    <string name="support_title">Dukungan</string>
+    <string name="support_card_desc">Dukung proyek ini dengan mengunjungi link kami</string>
+</resources>
