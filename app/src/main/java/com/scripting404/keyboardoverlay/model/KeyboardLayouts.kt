@@ -66,48 +66,101 @@ object KeyboardLayouts {
     fun standard(): String {
         val keys = mutableListOf<K>()
 
-        keys.add(K("tilde", "~", 0f, 0f))
+        // --- Baris fungsi: ESC, F1-F12, PRTSC/SCRLK/PAUSE ---
+        keys.add(K("esc", "ESC", 0f, 0f, 0.95f, 0.8f))
+        var fx = 2.05f
+        for (i in 1..4) { keys.add(K("f$i", "F$i", fx, 0f, 0.95f, 0.8f)); fx += 1.02f }
+        fx += 0.5f
+        for (i in 5..8) { keys.add(K("f$i", "F$i", fx, 0f, 0.95f, 0.8f)); fx += 1.02f }
+        fx += 0.5f
+        for (i in 9..12) { keys.add(K("f$i", "F$i", fx, 0f, 0.95f, 0.8f)); fx += 1.02f }
+        fx += 0.5f
+        keys.add(K("prtsc", "PRT", fx, 0f, 0.95f, 0.8f)); fx += 1.02f
+        keys.add(K("scrlk", "SCR", fx, 0f, 0.95f, 0.8f)); fx += 1.02f
+        keys.add(K("pause", "PAU", fx, 0f, 0.95f, 0.8f))
+
+        // --- Blok alfanumerik utama (digeser ke bawah untuk beri ruang baris fungsi) ---
+        val yOff = 1.3f
+
+        keys.add(K("tilde", "~", 0f, yOff))
         var x = 1.02f
         for (c in "1234567890") {
-            keys.add(K(c.toString(), c.toString(), x, 0f)); x += 1.02f
+            keys.add(K(c.toString(), c.toString(), x, yOff)); x += 1.02f
         }
-        keys.add(K("minus", "-", x, 0f)); x += 1.02f
-        keys.add(K("equals", "=", x, 0f)); x += 1.02f
-        keys.add(mod("bksp", "BKSP", x, 0f, 1.6f))
+        keys.add(K("minus", "-", x, yOff)); x += 1.02f
+        keys.add(K("equals", "=", x, yOff)); x += 1.02f
+        keys.add(mod("bksp", "BKSP", x, yOff, 1.6f))
 
-        keys.add(mod("tab", "TAB", 0f, 1.04f, 1.4f))
-        row(keys, 1.04f, 1.47f, "qwertyuiop")
+        keys.add(mod("tab", "TAB", 0f, 1.04f + yOff, 1.4f))
+        row(keys, 1.04f + yOff, 1.47f, "qwertyuiop")
         x = 1.47f + 10 * 1.02f
-        keys.add(K("lbracket", "[", x, 1.04f)); x += 1.02f
-        keys.add(K("rbracket", "]", x, 1.04f)); x += 1.02f
-        keys.add(K("backslash", "\\", x, 1.04f, 1.2f))
+        keys.add(K("lbracket", "[", x, 1.04f + yOff)); x += 1.02f
+        keys.add(K("rbracket", "]", x, 1.04f + yOff)); x += 1.02f
+        keys.add(K("backslash", "\\", x, 1.04f + yOff, 1.2f))
 
-        keys.add(mod("caps", "CAPS", 0f, 2.08f, 1.7f))
-        row(keys, 2.08f, 1.77f, "asdfghjkl")
+        keys.add(mod("caps", "CAPS", 0f, 2.08f + yOff, 1.7f))
+        row(keys, 2.08f + yOff, 1.77f, "asdfghjkl")
         x = 1.77f + 9 * 1.02f
-        keys.add(K("semicolon", ";", x, 2.08f)); x += 1.02f
-        keys.add(K("quote", "'", x, 2.08f)); x += 1.02f
-        keys.add(mod("enter", "ENTER", x, 2.08f, 1.9f))
+        keys.add(K("semicolon", ";", x, 2.08f + yOff)); x += 1.02f
+        keys.add(K("quote", "'", x, 2.08f + yOff)); x += 1.02f
+        keys.add(mod("enter", "ENTER", x, 2.08f + yOff, 1.9f))
 
-        keys.add(mod("shift_l", "SHIFT", 0f, 3.12f, 2.2f))
-        row(keys, 3.12f, 2.27f, "zxcvbnm")
+        keys.add(mod("shift_l", "SHIFT", 0f, 3.12f + yOff, 2.2f))
+        row(keys, 3.12f + yOff, 2.27f, "zxcvbnm")
         x = 2.27f + 7 * 1.02f
-        keys.add(K("comma", ",", x, 3.12f)); x += 1.02f
-        keys.add(K("dot", ".", x, 3.12f)); x += 1.02f
-        keys.add(K("slash", "/", x, 3.12f)); x += 1.02f
-        keys.add(mod("shift_r", "SHIFT", x, 3.12f, 1.6f))
+        keys.add(K("comma", ",", x, 3.12f + yOff)); x += 1.02f
+        keys.add(K("dot", ".", x, 3.12f + yOff)); x += 1.02f
+        keys.add(K("slash", "/", x, 3.12f + yOff)); x += 1.02f
+        keys.add(mod("shift_r", "SHIFT", x, 3.12f + yOff, 1.6f))
 
-        keys.add(mod("ctrl_l", "CTRL", 0f, 4.16f, 1.4f))
-        keys.add(mod("win", "WIN", 1.47f, 4.16f, 1.2f))
-        keys.add(mod("alt_l", "ALT", 2.74f, 4.16f, 1.2f))
-        keys.add(mod("space", "", 4.01f, 4.16f, 6.0f))
-        keys.add(mod("alt_r", "ALT", 10.08f, 4.16f, 1.2f))
-        keys.add(mod("ctrl_r", "CTRL", 11.35f, 4.16f, 1.4f))
+        keys.add(mod("ctrl_l", "CTRL", 0f, 4.16f + yOff, 1.4f))
+        keys.add(mod("win", "WIN", 1.47f, 4.16f + yOff, 1.2f))
+        keys.add(mod("alt_l", "ALT", 2.74f, 4.16f + yOff, 1.2f))
+        keys.add(mod("space", "", 4.01f, 4.16f + yOff, 6.0f))
+        keys.add(mod("alt_r", "ALT", 10.08f, 4.16f + yOff, 1.2f))
+        keys.add(mod("ctrl_r", "CTRL", 11.35f, 4.16f + yOff, 1.4f))
 
-        keys.add(move("left", "◀", 13.2f, 4.16f))
-        keys.add(move("up", "▲", 14.22f, 3.12f))
-        keys.add(move("down", "▼", 14.22f, 4.16f))
-        keys.add(move("right", "▶", 15.24f, 4.16f))
+        // --- Klaster navigasi: Insert/Home/PageUp di atas, Delete/End/PageDown di bawah ---
+        val navX = 16.2f
+        keys.add(move("ins", "INS", navX, yOff))
+        keys.add(move("home", "HOME", navX + 1.02f, yOff))
+        keys.add(move("pgup", "PGUP", navX + 2.04f, yOff))
+        keys.add(move("del", "DEL", navX, 1.04f + yOff))
+        keys.add(move("end", "END", navX + 1.02f, 1.04f + yOff))
+        keys.add(move("pgdn", "PGDN", navX + 2.04f, 1.04f + yOff))
+
+        // --- Klaster panah ---
+        val arrowX = navX + 3.6f
+        keys.add(move("up", "▲", arrowX + 1.02f, 3.12f + yOff))
+        keys.add(move("left", "◀", arrowX, 4.16f + yOff))
+        keys.add(move("down", "▼", arrowX + 1.02f, 4.16f + yOff))
+        keys.add(move("right", "▶", arrowX + 2.04f, 4.16f + yOff))
+
+        // --- Numpad lengkap ---
+        val numX = arrowX + 3.6f
+        keys.add(mod("numlock", "NUM", numX, yOff, 0.95f))
+        keys.add(K("num_div", "/", numX + 1.02f, yOff))
+        keys.add(K("num_mul", "*", numX + 2.04f, yOff))
+        keys.add(K("num_sub", "-", numX + 3.06f, yOff))
+
+        keys.add(K("num7", "7", numX, 1.04f + yOff))
+        keys.add(K("num8", "8", numX + 1.02f, 1.04f + yOff))
+        keys.add(K("num9", "9", numX + 2.04f, 1.04f + yOff))
+        keys.add(K("num_add", "+", numX + 3.06f, 1.04f + yOff))
+
+        keys.add(K("num4", "4", numX, 2.08f + yOff))
+        keys.add(K("num5", "5", numX + 1.02f, 2.08f + yOff))
+        keys.add(K("num6", "6", numX + 2.04f, 2.08f + yOff))
+
+        keys.add(K("num1", "1", numX, 3.12f + yOff))
+        keys.add(K("num2", "2", numX + 1.02f, 3.12f + yOff))
+        keys.add(K("num3", "3", numX + 2.04f, 3.12f + yOff))
+        // tombol enter numpad: tinggi 2 baris, meniru keyboard fisik
+        keys.add(K("enter", "ENTER", numX + 3.06f, 2.08f + yOff, 0.95f, 1.99f, MOD_IDLE, MOD_ACTIVE))
+
+        keys.add(mod("num0", "0", numX, 4.16f + yOff, 2.0f))
+        keys.add(K("num_dot", ".", numX + 2.04f, 4.16f + yOff))
+
         return toJson("Standar Lengkap", 0.20, keys)
     }
 
@@ -173,7 +226,10 @@ object KeyboardLayouts {
 
     
     fun defaultSize(preset: KeyboardPreset): Pair<Int, Int> = when (preset) {
-        KeyboardPreset.STANDARD -> 380 to 150
+        // Layout "Standar Lengkap" sekarang 7 baris & ada numpad, jadi kotak
+        // awalnya dibuat lebih lebar & tinggi (tetap bisa digeser/diubah
+        // ukurannya lewat mode edit seperti biasa).
+        KeyboardPreset.STANDARD -> 560 to 210
         KeyboardPreset.GAMING -> 270 to 150
         KeyboardPreset.COMPACT -> 190 to 100
         KeyboardPreset.MACRO -> 200 to 110
