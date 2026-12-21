@@ -17,6 +17,15 @@
 # compiler, bukan reflection berbasis nama kelas, dan ComponentName untuk
 # Shizuku.UserServiceArgs dibentuk dari literal "MouseInputServiceImpl::class.java.name"
 # (bukan string manual) sehingga tetap konsisten walau nama kelasnya diacak.
+#
+# PENGECUALIAN PENTING (jalur Shizuku): MouseInputServiceImpl TIDAK boleh
+# dibuang konstruktornya. Proses user-service Shizuku membuat instance kelas
+# itu lewat REFLEKSI (Class.forName(...).getConstructor().newInstance()),
+# bukan lewat "MouseInputServiceImpl()" di kode, jadi R8 menganggap
+# konstruktornya tidak terpakai dan membuangnya. Akibatnya di build rilis
+# bindUserService() tidak pernah tersambung. Aturan di bawah menjaga
+# konstruktor + method-nya tetap ada, tetapi NAMA kelasnya tetap boleh diacak
+# (allowobfuscation), jadi kekuatan obfuskasi hampir tidak berkurang.
 
 # Buang semua panggilan Log.* di build rilis supaya tidak ada info yang
 # bocor lewat Logcat (pesan debug, status internal, dsb).
@@ -45,3 +54,16 @@
 -dontwarn rikka.shizuku.**
 -dontwarn dev.rikka.shizuku.**
 -dontwarn com.google.mlkit.**
+
+# --- Jalur Shizuku (JANGAN dihapus) ---
+# Dibuat lewat refleksi oleh proses user-service Shizuku.
+-keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.MouseInputServiceImpl {
+    <init>();
+    public <methods>;
+}
+# Jaga pasangan Stub/Proxy AIDL supaya tidak digabung/dibuang oleh optimasi R8
+# (kelas ini dipakai di dua proses berbeda: aplikasi dan user-service).
+-keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseInputService$Stub { *; }
+-keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseInputService$Stub$Proxy { *; }
+-keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseEventCallback$Stub { *; }
+-keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseEventCallback$Stub$Proxy { *; }

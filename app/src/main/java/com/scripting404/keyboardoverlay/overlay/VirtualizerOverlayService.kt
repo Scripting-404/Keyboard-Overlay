@@ -90,6 +90,9 @@ class VirtualizerOverlayService : Service() {
         ShizukuMouseBridge.onButton = { code, down -> HardwareInputBus.onPreciseButton(code, down) }
         ShizukuMouseBridge.onScroll = { d -> HardwareInputBus.onPreciseScroll(d) }
         ShizukuMouseBridge.onStatus = { s ->
+            if (s == "untrusted_shizuku") {
+                Toast.makeText(this, "Shizuku ditolak: server bukan UID shell/root", Toast.LENGTH_LONG).show()
+            }
             val active = s == "connected"
             HardwareInputBus.setPreciseMouseActive(active)
             updateMouseWatcher(AppPrefs.virtualizer.value.mode != VirtualizerMode.KEYBOARD_ONLY && !active, AppPrefs.virtualizer.value.clickAnimDurationMs)
