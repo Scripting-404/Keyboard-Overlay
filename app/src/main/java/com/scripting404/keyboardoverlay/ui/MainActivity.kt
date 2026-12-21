@@ -66,7 +66,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val LINKVERTISE_SUPPORT_URL = "https://link-hub.net/6162729/T8DMdRUhy3tY"
-private const val GITHUB_REPO_URL = "https://github.com/Scripting-404/Keyboard-Overlay"
 
 class MainActivity : AppCompatActivity() {
 
@@ -403,6 +402,8 @@ private fun SetupScreen(theme: ThemeColors) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(trs(R.string.setup_shizuku_github), fontSize = 12.sp) }
         }
+
+        SecuritySection(accent, surface)
 
         DeveloperFeedbackCard(accent, surface)
     }
@@ -767,6 +768,88 @@ private fun ParticleNetworkBackground(modifier: Modifier, dotColor: Color, lineC
     }
 }
 
+private val WaveColors = listOf(
+    Color(0xFF3B3BE8),
+    Color(0xFF8E2DE2),
+    Color(0xFFE83E8C),
+    Color(0xFFFF8A3D),
+    Color(0xFF14B8A6),
+    Color(0xFF2563EB)
+)
+
+private fun waveColorAt(p: Float): Color {
+    val n = WaveColors.size
+    val pos = (((p % 1f) + 1f) % 1f) * n
+    val i = pos.toInt() % n
+    val f = pos - pos.toInt()
+    val eased = f * f * (3f - 2f * f)
+    return androidx.compose.ui.graphics.lerp(WaveColors[i], WaveColors[(i + 1) % n], eased)
+}
+
+@Composable
+private fun WaveColorBackground(modifier: Modifier) {
+    val infinite = rememberInfiniteTransition(label = "waveColor")
+    val cycle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing)),
+        label = "cycle"
+    )
+    val wave by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+        label = "wave"
+    )
+    val path = remember { androidx.compose.ui.graphics.Path() }
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    waveColorAt(cycle),
+                    waveColorAt(cycle + 0.1f),
+                    waveColorAt(cycle + 0.2f),
+                    waveColorAt(cycle + 0.3f)
+                ),
+                startX = 0f,
+                endX = w
+            ),
+            alpha = 0.55f
+        )
+        for (l in 0 until 3) {
+            val baseY = h * (0.50f + 0.17f * l)
+            val amp = h * (0.075f - 0.01f * l)
+            val k = (2f * Math.PI.toFloat() / w) * (1.1f + 0.5f * l)
+            val dir = if (l % 2 == 0) 1f else -1f
+            path.rewind()
+            path.moveTo(0f, h)
+            var x = 0f
+            while (x <= w + 8f) {
+                val y = baseY +
+                    amp * kotlin.math.sin(x * k + wave * dir + l * 1.7f) +
+                    amp * 0.4f * kotlin.math.sin(x * k * 1.9f - wave * dir * 0.7f)
+                path.lineTo(x, y)
+                x += 8f
+            }
+            path.lineTo(w, h)
+            path.close()
+            drawPath(
+                path = path,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        waveColorAt(cycle + 0.45f + l * 0.14f).copy(alpha = 0.45f),
+                        waveColorAt(cycle + 0.55f + l * 0.14f).copy(alpha = 0.12f)
+                    ),
+                    startY = baseY - amp,
+                    endY = h
+                )
+            )
+        }
+    }
+}
+
 @Composable
 private fun InfoSupportSection(accent: Color, surface: Color) {
     val ctx = LocalContext.current
@@ -786,12 +869,7 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
     SectionCard(surface) {
         Text(trs(R.string.info_title), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(trs(R.string.info_app_desc), fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
-        Text("Keyboard Overlay v1.1.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
-        OutlinedButton(onClick = {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL)))
-        }) {
-            Text("Repo GitHub", fontSize = 12.sp)
-        }
+        Text("Keyboard Overlay v1.2.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
     }
 
     Card(
@@ -803,6 +881,7 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
         colors = CardDefaults.cardColors(containerColor = Color(0xFF0B0E2A))
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
+            WaveColorBackground(modifier = Modifier.matchParentSize())
             ParticleNetworkBackground(
                 modifier = Modifier.matchParentSize(),
                 dotColor = Color.White,

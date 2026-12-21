@@ -1,5 +1,6 @@
 package com.scripting404.keyboardoverlay.shizuku
 
+import android.os.Binder
 import android.os.RemoteCallbackList
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -10,6 +11,7 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     @Volatile private var process: Process? = null
     @Volatile private var reading = false
     @Volatile private var destroyed = false
+    @Volatile private var ownerUid = -1
 
     private val numericButton = Regex(":\\s+0001\\s+(011[0-6])\\s+(0000000[01])\\b")
     private val numericWheel = Regex(":\\s+0002\\s+(0008|0006)\\s+([0-9a-fA-F]{8})\\b")
@@ -93,12 +95,18 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     private fun broadcastScroll(delta: Int) = broadcast { it.onScroll(delta) }
     private fun broadcastError(message: String) = broadcast { it.onError(message) }
 
+    private fun isOwner(): Boolean {
+        val uid = Binder.getCallingUid()
+        if (ownerUid == -1) ownerUid = uid
+        return ownerUid == uid
+    }
+
     override fun registerCallback(callback: IMouseEventCallback?) {
-        if (callback != null) callbacks.register(callback)
+        if (callback != null && isOwner()) callbacks.register(callback)
     }
 
     override fun unregisterCallback(callback: IMouseEventCallback?) {
-        if (callback != null) callbacks.unregister(callback)
+        if (callback != null && isOwner()) callbacks.unregister(callback)
     }
 
     override fun isReading(): Boolean = reading

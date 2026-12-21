@@ -11,12 +11,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+data class ScrollTick(val seq: Long = 0L, val at: Long = 0L, val dir: Int = 0)
+
 object HardwareInputBus {
     private val _pressedKeys = MutableStateFlow<Set<String>>(emptySet())
     val pressedKeys: StateFlow<Set<String>> = _pressedKeys.asStateFlow()
 
     private val _mouseMask = MutableStateFlow(0)
     val mouseMask: StateFlow<Int> = _mouseMask.asStateFlow()
+
+    private val _scroll = MutableStateFlow(ScrollTick())
+    val scroll: StateFlow<ScrollTick> = _scroll.asStateFlow()
+    private var scrollSeq = 0L
 
     private val _preciseMouseActive = MutableStateFlow(false)
     val preciseMouseActive: StateFlow<Boolean> = _preciseMouseActive.asStateFlow()
@@ -43,7 +49,7 @@ object HardwareInputBus {
     private val downCodes = HashMap<Int, String>()
     private val lastSeen = HashMap<Int, Long>()
     private val modifierIds = setOf("shift", "ctrl", "alt", "win", "caps")
-    private const val STALE_MS = 1600L
+    private const val STALE_MS = 90_000L
 
     private val watchdog = object : Runnable {
         override fun run() {
@@ -56,7 +62,7 @@ object HardwareInputBus {
                 stale.forEach { downCodes.remove(it); lastSeen.remove(it) }
                 publish()
             }
-            if (downCodes.isNotEmpty()) handler.postDelayed(this, 500L)
+            if (downCodes.isNotEmpty()) handler.postDelayed(this, 2000L)
         }
     }
 
@@ -179,7 +185,7 @@ object HardwareInputBus {
     private fun publish() {
         _pressedKeys.value = downCodes.values.toSet()
         handler.removeCallbacks(watchdog)
-        if (downCodes.isNotEmpty()) handler.postDelayed(watchdog, 500L)
+        if (downCodes.isNotEmpty()) handler.postDelayed(watchdog, 2000L)
     }
 
     
@@ -214,8 +220,10 @@ object HardwareInputBus {
         }
     }
 
-    fun onPreciseScroll(durationMs: Long) {
-        flashMouse(maskFor(3), durationMs)
+    fun onPreciseScroll(delta: Int) {
+        handler.post {
+            _scroll.value = ScrollTick(++scrollSeq, SystemClock.uptimeMillis(), if (delta > 0) 1 else -1)
+        }
     }
 
     fun flashMouse(mask: Int, durationMs: Long = 140L) {

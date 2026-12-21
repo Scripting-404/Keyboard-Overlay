@@ -88,7 +88,7 @@ class VirtualizerOverlayService : Service() {
         }
         registerActionReceiver()
         ShizukuMouseBridge.onButton = { code, down -> HardwareInputBus.onPreciseButton(code, down) }
-        ShizukuMouseBridge.onScroll = { HardwareInputBus.onPreciseScroll(AppPrefs.virtualizer.value.clickAnimDurationMs.toLong()) }
+        ShizukuMouseBridge.onScroll = { d -> HardwareInputBus.onPreciseScroll(d) }
         ShizukuMouseBridge.onStatus = { s ->
             val active = s == "connected"
             HardwareInputBus.setPreciseMouseActive(active)
@@ -399,6 +399,14 @@ class VirtualizerOverlayService : Service() {
             }
         }
         scope.launch {
+            HardwareInputBus.scroll.collectLatest { tick ->
+                if (tick.seq == 0L) return@collectLatest
+                mv.scrollAt = tick.at
+                mv.scrollDir = tick.dir
+                mv.invalidate()
+            }
+        }
+        scope.launch {
             HardwareInputBus.mousePresent.collectLatest { p ->
                 mv.hwPresent = p
                 mv.invalidate()
@@ -685,6 +693,8 @@ class VirtualizerOverlayService : Service() {
     private class MouseOverlayView(context: Context) : View(context) {
         var activeZone: Int = 0
         var hwMask: Int = 0
+        var scrollAt: Long = 0L
+        var scrollDir: Int = 1
         var hwZoneStartAt: Long = 0L
         var zoneStartAt: Long = 0L
         var hwPresent: Boolean = false
@@ -789,7 +799,6 @@ class VirtualizerOverlayService : Service() {
             lmbPath.close()
 
             fillPaint.color = if (on(1)) activeFill else idleFill
-            fillPaint.alpha = if (on(1) && (clickAnim == ClickAnimation.FLASH) ) (255 - (t * 60)).toInt().coerceIn(180, 255) else Color.alpha(fillPaint.color)
             canvas.drawPath(lmbPath, fillPaint)
             fillPaint.alpha = 255
             canvas.drawPath(lmbPath, strokePaint)
@@ -806,9 +815,27 @@ class VirtualizerOverlayService : Service() {
             canvas.drawPath(rmbPath, fillPaint)
             canvas.drawPath(rmbPath, strokePaint)
 
-            fillPaint.color = if (on(3)) theme.accentHex.toInt() else Color.argb(230, 14, 20, 48)
+            val scrolling = scrollAt != 0L && now - scrollAt < SCROLL_VISIBLE_MS
+            fillPaint.color = if (on(3) || scrolling) theme.accentHex.toInt() else Color.argb(230, 14, 20, 48)
             canvas.drawRoundRect(wheelRect, wheelW / 2f, wheelW / 2f, fillPaint)
             canvas.drawRoundRect(wheelRect, wheelW / 2f, wheelW / 2f, strokePaint)
+            if (scrolling) {
+                val sp = ((now - scrollAt).toFloat() / SCROLL_VISIBLE_MS).coerceIn(0f, 1f)
+                val travel = (wheelBottom - wheelTop) * 0.22f * sp * (if (scrollDir > 0) -1f else 1f)
+                val cy = (wheelTop + wheelBottom) / 2f + travel
+                val sz = wheelW * 0.26f
+                val tip = if (scrollDir > 0) -sz * 0.6f else sz * 0.6f
+                val savedWidth = strokePaint.strokeWidth
+                canvas.save()
+                canvas.clipRect(wheelRect)
+                strokePaint.color = Color.argb(((1f - sp) * 255).toInt().coerceIn(60, 255), 0, 0, 0)
+                strokePaint.strokeWidth = (wheelW * 0.12f).coerceAtLeast(2f)
+                canvas.drawLine(midX, cy + tip, midX - sz, cy - tip, strokePaint)
+                canvas.drawLine(midX, cy + tip, midX + sz, cy - tip, strokePaint)
+                canvas.restore()
+                strokePaint.color = Color.WHITE
+                strokePaint.strokeWidth = savedWidth
+            }
 
             val bodyTop = topBtnBottom + gap * 0.9f
             bodyPath.reset()
@@ -869,11 +896,12 @@ class VirtualizerOverlayService : Service() {
             canvas.drawCircle(w / 2f, h - pad - h * 0.12f, (w * 0.035f).coerceAtLeast(4f), fillPaint)
 
             drawHandle(canvas)
-            if (animating) postInvalidateOnAnimation()
+            if (animating || scrolling) postInvalidateOnAnimation()
         }
     }
 
     companion object {
+        private const val SCROLL_VISIBLE_MS = 280L
         private const val NOTIF_ID = 1004
         private const val ACTION_EXIT = "com.scripting404.keyboardoverlay.virt.EXIT"
         private const val ACTION_SET = "com.scripting404.keyboardoverlay.virt.SET"

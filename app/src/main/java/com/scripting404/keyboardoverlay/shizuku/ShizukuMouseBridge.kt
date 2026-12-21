@@ -19,7 +19,7 @@ object ShizukuMouseBridge {
     private var appContext: Context? = null
 
     var onButton: ((Int, Boolean) -> Unit)? = null
-    var onScroll: (() -> Unit)? = null
+    var onScroll: ((Int) -> Unit)? = null
     var onStatus: ((String) -> Unit)? = null
     var onNeedPermission: (() -> Unit)? = null
 
@@ -28,7 +28,7 @@ object ShizukuMouseBridge {
             onButton?.invoke(code, down)
         }
         override fun onScroll(deltaSteps: Int) {
-            onScroll?.invoke()
+            this@ShizukuMouseBridge.onScroll?.invoke(deltaSteps)
         }
         override fun onError(message: String) {
             onStatus?.invoke("error:$message")
@@ -124,6 +124,11 @@ object ShizukuMouseBridge {
         val ctx = appContext ?: return
         if (bound || binding) return
         if (!isAvailable() || !hasPermission()) return
+        val serverUid = try { Shizuku.getUid() } catch (_: Throwable) { -1 }
+        if (serverUid != 0 && serverUid != 2000) {
+            onStatus?.invoke("untrusted_shizuku")
+            return
+        }
         try {
             binding = true
             Shizuku.bindUserService(userServiceArgs(ctx), connection)
