@@ -46,25 +46,30 @@ object HardwareInputBus {
     val serviceConnected: StateFlow<Boolean> = _serviceConnected.asStateFlow()
 
     private val handler = Handler(Looper.getMainLooper())
+    // keyCode (fisik, sudah membedakan kiri/kanan) -> id spesifik sisi (mis. "shift_l")
     private val downCodes = HashMap<Int, String>()
     private val lastSeen = HashMap<Int, Long>()
-    private val modifierIds = setOf("shift", "ctrl", "alt", "win", "caps")
-    private const val STALE_MS = 90_000L
 
-    private val watchdog = object : Runnable {
-        override fun run() {
-            if (downCodes.isEmpty()) return
-            val now = SystemClock.uptimeMillis()
-            val stale = downCodes.entries
-                .filter { it.value !in modifierIds && now - (lastSeen[it.key] ?: 0L) > STALE_MS }
-                .map { it.key }
-            if (stale.isNotEmpty()) {
-                stale.forEach { downCodes.remove(it); lastSeen.remove(it) }
-                publish()
-            }
-            if (downCodes.isNotEmpty()) handler.postDelayed(this, 2000L)
-        }
-    }
+    // Alias umum: dipublikasikan BERSAMA id spesifik sisi, supaya layout lama yang
+    // cuma punya satu tombol "shift"/"ctrl"/"alt"/"win" tetap menyala walau yang
+    // ditekan adalah sisi kiri ATAU kanan. Layout "standard" yang punya dua tombol
+    // terpisah memakai id spesifik (shift_l/shift_r, dst) agar bisa dibedakan.
+    private val genericOf = mapOf(
+        "shift_l" to "shift", "shift_r" to "shift",
+        "ctrl_l" to "ctrl", "ctrl_r" to "ctrl",
+        "alt_l" to "alt", "alt_r" to "alt",
+        "win_l" to "win", "win_r" to "win"
+    )
+    private val modifierIds = setOf(
+        "shift_l", "shift_r", "ctrl_l", "ctrl_r", "alt_l", "alt_r", "win_l", "win_r", "caps"
+    )
+
+    // Catatan: dulu ada "watchdog" yang menganggap tombol basi (stale) dan otomatis
+    // melepasnya kalau sudah ditekan lebih dari STALE_MS tanpa event baru. Itu
+    // membuat tombol yang DITEKAN TERUS lebih dari batas waktu tsb terlihat hilang
+    // di overlay padahal fisiknya masih ditekan. Sekarang semua tombol (bukan cuma
+    // modifier) hanya dilepas oleh ACTION_UP, device dicabut, atau service
+    // berhenti/diinterupsi — jadi selama benar-benar ditahan, dia tidak akan hilang.
 
     private val clearFlash = Runnable {
         flashMask = 0
@@ -85,14 +90,14 @@ object HardwareInputBus {
         for (i in 0..11) m[KeyEvent.KEYCODE_F1 + i] = "f${i + 1}"
         for (i in 0..9) m[KeyEvent.KEYCODE_NUMPAD_0 + i] = "num$i"
         m[KeyEvent.KEYCODE_SPACE] = "space"
-        m[KeyEvent.KEYCODE_SHIFT_LEFT] = "shift"
-        m[KeyEvent.KEYCODE_SHIFT_RIGHT] = "shift"
-        m[KeyEvent.KEYCODE_CTRL_LEFT] = "ctrl"
-        m[KeyEvent.KEYCODE_CTRL_RIGHT] = "ctrl"
-        m[KeyEvent.KEYCODE_ALT_LEFT] = "alt"
-        m[KeyEvent.KEYCODE_ALT_RIGHT] = "alt"
-        m[KeyEvent.KEYCODE_META_LEFT] = "win"
-        m[KeyEvent.KEYCODE_META_RIGHT] = "win"
+        m[KeyEvent.KEYCODE_SHIFT_LEFT] = "shift_l"
+        m[KeyEvent.KEYCODE_SHIFT_RIGHT] = "shift_r"
+        m[KeyEvent.KEYCODE_CTRL_LEFT] = "ctrl_l"
+        m[KeyEvent.KEYCODE_CTRL_RIGHT] = "ctrl_r"
+        m[KeyEvent.KEYCODE_ALT_LEFT] = "alt_l"
+        m[KeyEvent.KEYCODE_ALT_RIGHT] = "alt_r"
+        m[KeyEvent.KEYCODE_META_LEFT] = "win_l"
+        m[KeyEvent.KEYCODE_META_RIGHT] = "win_r"
         m[KeyEvent.KEYCODE_TAB] = "tab"
         m[KeyEvent.KEYCODE_CAPS_LOCK] = "caps"
         m[KeyEvent.KEYCODE_ENTER] = "enter"
@@ -169,23 +174,26 @@ object HardwareInputBus {
     
     private fun syncModifiers(event: KeyEvent) {
         val meta = event.metaState
-        fun drop(id: String) {
+        fun drop(ids: Set<String>) {
             val it = downCodes.entries.iterator()
             while (it.hasNext()) {
                 val e = it.next()
-                if (e.value == id && e.key != event.keyCode) { it.remove(); lastSeen.remove(e.key) }
+                if (e.value in ids && e.key != event.keyCode) { it.remove(); lastSeen.remove(e.key) }
             }
         }
-        if (meta and KeyEvent.META_SHIFT_ON == 0) drop("shift")
-        if (meta and KeyEvent.META_CTRL_ON == 0) drop("ctrl")
-        if (meta and KeyEvent.META_ALT_ON == 0) drop("alt")
-        if (meta and KeyEvent.META_META_ON == 0) drop("win")
+        // meta flag mencakup sisi kiri DAN kanan sekaligus, jadi kalau flag-nya mati
+        // berarti tidak ada sisi manapun yang seharusnya masih tertekan (jaga-jaga
+        // kalau event ACTION_UP salah satu sisi hilang/tidak terkirim).
+        if (meta and KeyEvent.META_SHIFT_ON == 0) drop(setOf("shift_l", "shift_r"))
+        if (meta and KeyEvent.META_CTRL_ON == 0) drop(setOf("ctrl_l", "ctrl_r"))
+        if (meta and KeyEvent.META_ALT_ON == 0) drop(setOf("alt_l", "alt_r"))
+        if (meta and KeyEvent.META_META_ON == 0) drop(setOf("win_l", "win_r"))
     }
 
     private fun publish() {
-        _pressedKeys.value = downCodes.values.toSet()
-        handler.removeCallbacks(watchdog)
-        if (downCodes.isNotEmpty()) handler.postDelayed(watchdog, 2000L)
+        val specific = downCodes.values.toSet()
+        val generic = specific.mapNotNull { genericOf[it] }
+        _pressedKeys.value = specific + generic
     }
 
     

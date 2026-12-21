@@ -15,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scripting404.keyboardoverlay.data.AppIntegrity
 import com.scripting404.keyboardoverlay.data.AppRisk
+import com.scripting404.keyboardoverlay.data.IntegrityStatus
 import com.scripting404.keyboardoverlay.data.ScanResult
 import com.scripting404.keyboardoverlay.data.SecurityScanner
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +46,11 @@ fun SecuritySection(accent: Color, surface: Color) {
     var scanning by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<ScanResult?>(null) }
     var showHidden by remember { mutableStateOf(false) }
+    var integrity by remember { mutableStateOf<IntegrityStatus?>(null) }
+
+    LaunchedEffect(Unit) {
+        integrity = withContext(Dispatchers.Default) { AppIntegrity.check(ctx) }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -57,10 +65,11 @@ fun SecuritySection(accent: Color, surface: Color) {
                 color = Color.White.copy(alpha = 0.8f)
             )
             Text(
-                "Perlindungan aktif: backup data dimatikan · lalu lintas jaringan hanya HTTPS · Shizuku diverifikasi (hanya UID shell/root) · aliran mouse hanya untuk aplikasi ini.",
+                "Perlindungan aktif: backup data dimatikan · lalu lintas jaringan hanya HTTPS · Shizuku diverifikasi (hanya UID shell/root) · aliran mouse hanya untuk aplikasi ini · kode rilis diacak (R8/ProGuard).",
                 fontSize = 11.sp,
                 color = Color.White.copy(alpha = 0.6f)
             )
+            integrity?.let { IntegrityRow(it) }
             Button(
                 enabled = !scanning,
                 onClick = {
@@ -112,6 +121,41 @@ fun SecuritySection(accent: Color, surface: Color) {
                     color = Color.White.copy(alpha = 0.5f)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun IntegrityRow(status: IntegrityStatus) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val fingerprint = if (status.signatureSha256.isBlank()) {
+            "tidak terbaca"
+        } else {
+            status.signatureSha256.chunked(2).take(6).joinToString(":") + "…"
+        }
+        Text(
+            "Integritas APK: sertifikat $fingerprint" +
+                when (status.signatureMatchesExpected) {
+                    true -> " · cocok dengan rilis resmi"
+                    false -> " · TIDAK COCOK dengan rilis resmi (kemungkinan ditandatangani ulang/dibajak)"
+                    null -> " · belum dikonfigurasi untuk dicek"
+                },
+            fontSize = 11.sp,
+            color = if (status.signatureMatchesExpected == false) Color(0xFFFF5370) else Color.White.copy(alpha = 0.6f)
+        )
+        if (status.debuggerAttached) {
+            Text(
+                "Peringatan: ada debugger yang terhubung ke proses aplikasi ini.",
+                fontSize = 11.sp,
+                color = Color(0xFFFF5370)
+            )
+        }
+        if (status.isDebugBuild) {
+            Text(
+                "Ini build debug (belum diacak/di-minify) — pakai build rilis untuk perlindungan penuh.",
+                fontSize = 11.sp,
+                color = Color.White.copy(alpha = 0.5f)
+            )
         }
     }
 }

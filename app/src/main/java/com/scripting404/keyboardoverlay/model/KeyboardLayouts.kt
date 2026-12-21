@@ -89,20 +89,20 @@ object KeyboardLayouts {
         keys.add(K("quote", "'", x, 2.08f)); x += 1.02f
         keys.add(mod("enter", "ENTER", x, 2.08f, 1.9f))
 
-        keys.add(mod("shift", "SHIFT", 0f, 3.12f, 2.2f))
+        keys.add(mod("shift_l", "SHIFT", 0f, 3.12f, 2.2f))
         row(keys, 3.12f, 2.27f, "zxcvbnm")
         x = 2.27f + 7 * 1.02f
         keys.add(K("comma", ",", x, 3.12f)); x += 1.02f
         keys.add(K("dot", ".", x, 3.12f)); x += 1.02f
         keys.add(K("slash", "/", x, 3.12f)); x += 1.02f
-        keys.add(mod("shift", "SHIFT", x, 3.12f, 1.6f))
+        keys.add(mod("shift_r", "SHIFT", x, 3.12f, 1.6f))
 
-        keys.add(mod("ctrl", "CTRL", 0f, 4.16f, 1.4f))
+        keys.add(mod("ctrl_l", "CTRL", 0f, 4.16f, 1.4f))
         keys.add(mod("win", "WIN", 1.47f, 4.16f, 1.2f))
-        keys.add(mod("alt", "ALT", 2.74f, 4.16f, 1.2f))
+        keys.add(mod("alt_l", "ALT", 2.74f, 4.16f, 1.2f))
         keys.add(mod("space", "", 4.01f, 4.16f, 6.0f))
-        keys.add(mod("alt", "ALT", 10.08f, 4.16f, 1.2f))
-        keys.add(mod("ctrl", "CTRL", 11.35f, 4.16f, 1.4f))
+        keys.add(mod("alt_r", "ALT", 10.08f, 4.16f, 1.2f))
+        keys.add(mod("ctrl_r", "CTRL", 11.35f, 4.16f, 1.4f))
 
         keys.add(move("left", "◀", 13.2f, 4.16f))
         keys.add(move("up", "▲", 14.22f, 3.12f))

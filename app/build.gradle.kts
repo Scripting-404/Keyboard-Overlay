@@ -18,6 +18,17 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // Hash SHA-256 (huruf besar, tanpa pemisah) sertifikat penandatanganan
+        // rilis resmi. Isi lewat gradle.properties lokal/CI sebagai
+        // RELEASE_SHA256=XXXX... supaya AppIntegrity bisa mendeteksi kalau
+        // APK ini pernah ditandatangani ulang dengan sertifikat lain (ciri
+        // umum APK bajakan/di-crack). Kosong = pengecekan ini dilewati.
+        buildConfigField(
+            "String",
+            "EXPECTED_SIGNATURE_SHA256",
+            "\"${(project.findProperty("RELEASE_SHA256") as String?).orEmpty()}\""
+        )
     }
 
     signingConfigs {
@@ -34,7 +45,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -48,6 +61,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            isMinifyEnabled = false
         }
     }
 
