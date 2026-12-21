@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keyboard Overlay</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_setting">Setting</string>
+    <string name="home_status_title">Overlay Status</string>
+    <string name="home_start_overlay">Start Overlay</string>
+    <string name="home_stop_overlay">Stop Overlay</string>
+    <string name="home_overlay_active">Active</string>
+    <string name="home_overlay_inactive">Inactive</string>
+    <string name="grant_overlay">Enable Floating Permission</string>
+    <string name="grant_notifications">Enable Notification Permission</string>
+    <string name="grant_accessibility">Enable Hardware Key Reader</string>
+    <string name="virt_overlay">Keyboard / Mouse Virtualizer</string>
+    <string name="virt_notif_text_locked">Overlay active · locked</string>
+    <string name="virt_notif_text_editing">Edit mode: drag to move, pinch to resize</string>
+    <string name="virt_action_exit">Exit</string>
+    <string name="virt_action_set">Set</string>
+    <string name="virt_action_save">Save</string>
+    <string name="virt_toast_edit_on">Edit mode on: drag and pinch to resize the keyboard/mouse</string>
+    <string name="virt_toast_saved_locked">Position saved and locked</string>
+    <string name="code_editor">Custom Visual Code (JSON)</string>
+    <string name="apply_code">Apply &amp; Save Code</string>
+    <string name="reset_code">Reset Preset</string>
+    <string name="mode_keyboard">Keyboard Only</string>
+    <string name="mode_mouse">Mouse Cursor Only</string>
+    <string name="mode_both">Both (Keyboard + Mouse)</string>
+    <string name="language_label">Language</string>
+    <string name="follow_system">Follow System</string>
+    <string name="notif_channel_overlay">Keyboard &amp; Mouse Overlay</string>
+    <string name="hw_input_desc">Reads physical USB/Bluetooth keyboard key presses only, to light up the keyboard overlay. It does not read screen content or change your input.</string>
+    <string name="info_title">Info</string>
+    <string name="info_app_desc">A customizable floating keyboard and mouse overlay by Scripting 404.</string>
+    <string name="support_title">Support</string>
+    <string name="support_card_desc">Support this project by visiting our link</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keyboard Overlay</string>
+    <string name="tab_home">Inicio</string>
+    <string name="tab_setting">Ajustes</string>
+    <string name="home_status_title">Estado del Overlay</string>
+    <string name="home_start_overlay">Iniciar Overlay</string>
+    <string name="home_stop_overlay">Detener Overlay</string>
+    <string name="home_overlay_active">Activo</string>
+    <string name="home_overlay_inactive">Inactivo</string>
+    <string name="grant_overlay">Activar Permiso de Superposición</string>
+    <string name="grant_notifications">Activar Permiso de Notificaciones</string>
+    <string name="grant_accessibility">Activar Lector de Teclas Físicas</string>
+    <string name="virt_overlay">Virtualizador de Teclado y Mouse</string>
+    <string name="virt_notif_text_locked">Overlay activo · bloqueado</string>
+    <string name="virt_notif_text_editing">Modo edición: arrastra para mover, pellizca para redimensionar</string>
+    <string name="virt_action_exit">Salir</string>
+    <string name="virt_action_set">Set</string>
+    <string name="virt_action_save">Guardar</string>
+    <string name="virt_toast_edit_on">Modo edición activado: arrastra y pellizca para redimensionar</string>
+    <string name="virt_toast_saved_locked">Posición guardada y bloqueada</string>
+    <string name="code_editor">Código Visual Personalizado (JSON)</string>
+    <string name="apply_code">Aplicar y Guardar Código</string>
+    <string name="reset_code">Restablecer Preset</string>
+    <string name="mode_keyboard">Solo Teclado</string>
+    <string name="mode_mouse">Solo Cursor del Mouse</string>
+    <string name="mode_both">Ambos (Teclado + Mouse)</string>
+    <string name="language_label">Idioma</string>
+    <string name="follow_system">Seguir al Sistema</string>
+    <string name="notif_channel_overlay">Overlay de Teclado y Mouse</string>
+    <string name="hw_input_desc">Solo lee pulsaciones del teclado USB/Bluetooth físico, para iluminar el overlay. No lee el contenido de la pantalla ni modifica tu entrada.</string>
+    <string name="info_title">Info</string>
+    <string name="info_app_desc">Un overlay flotante de teclado y mouse totalmente personalizable, por Scripting 404.</string>
+    <string name="support_title">Soporte</string>
+    <string name="support_card_desc">Apoya este proyecto visitando nuestro enlace</string>
+</resources>

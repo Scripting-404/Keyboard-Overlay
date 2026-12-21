@@ -1,0 +1,4 @@
+-keep class com.scripting404.keyboardoverlay.model.** { *; }
+-keepattributes Signature, *Annotation*
+-keep class com.scripting404.keyboardoverlay.shizuku.** { *; }
+-keep interface com.scripting404.keyboardoverlay.shizuku.** { *; }
