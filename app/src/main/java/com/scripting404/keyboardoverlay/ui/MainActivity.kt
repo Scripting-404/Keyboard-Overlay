@@ -20,6 +20,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,9 +35,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +56,7 @@ import com.scripting404.keyboardoverlay.R
 import com.scripting404.keyboardoverlay.data.AppPrefs
 import com.scripting404.keyboardoverlay.data.AppTranslator
 import com.scripting404.keyboardoverlay.data.DeveloperMessenger
+import com.scripting404.keyboardoverlay.data.LinkvertiseLogoFetcher
 import com.scripting404.keyboardoverlay.data.SendResult
 import com.scripting404.keyboardoverlay.model.*
 import com.scripting404.keyboardoverlay.overlay.HardwareInputBus
@@ -766,9 +772,13 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
     val ctx = LocalContext.current
     val profile by AppPrefs.linkvertiseProfile.collectAsState()
 
+    var logo by remember { mutableStateOf<ImageBitmap?>(null) }
+
     LaunchedEffect(Unit) {
+        LinkvertiseLogoFetcher.cached(ctx)?.let { logo = it.asImageBitmap() }
         while (true) {
             AppPrefs.refreshLinkvertiseProfile()
+            LinkvertiseLogoFetcher.refresh(ctx)?.let { logo = it.asImageBitmap() }
             delay(60_000)
         }
     }
@@ -776,7 +786,7 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
     SectionCard(surface) {
         Text(trs(R.string.info_title), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(trs(R.string.info_app_desc), fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
-        Text("Keyboard Overlay v1.0.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
+        Text("Keyboard Overlay v1.1.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
         OutlinedButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL)))
         }) {
@@ -798,6 +808,30 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
                 dotColor = Color.White,
                 lineColor = Color.White
             )
+            val logoBitmap = logo
+            if (logoBitmap != null) {
+                Image(
+                    bitmap = logoBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = 28.dp)
+                        .size(150.dp)
+                        .alpha(0.18f)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Link,
+                    contentDescription = null,
+                    tint = Color(0xFFFFA64D),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = 28.dp)
+                        .size(150.dp)
+                        .alpha(0.12f)
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

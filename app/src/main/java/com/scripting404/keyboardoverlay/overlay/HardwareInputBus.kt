@@ -15,13 +15,20 @@ object HardwareInputBus {
     private val _pressedKeys = MutableStateFlow<Set<String>>(emptySet())
     val pressedKeys: StateFlow<Set<String>> = _pressedKeys.asStateFlow()
 
-    private val _mouseZone = MutableStateFlow(0)
-    val mouseZone: StateFlow<Int> = _mouseZone.asStateFlow()
+    private val _mouseMask = MutableStateFlow(0)
+    val mouseMask: StateFlow<Int> = _mouseMask.asStateFlow()
 
     private val _preciseMouseActive = MutableStateFlow(false)
     val preciseMouseActive: StateFlow<Boolean> = _preciseMouseActive.asStateFlow()
 
-    private val heldMouseButtons = linkedSetOf<Int>()
+    private var heldMask = 0
+    private var flashMask = 0
+
+    fun maskFor(zone: Int): Int = if (zone in 1..5) 1 shl (zone - 1) else 0
+
+    private fun publishMouse() {
+        _mouseMask.value = heldMask or flashMask
+    }
 
     private val _keyboardPresent = MutableStateFlow(false)
     val keyboardPresent: StateFlow<Boolean> = _keyboardPresent.asStateFlow()
@@ -53,9 +60,10 @@ object HardwareInputBus {
         }
     }
 
-    private val clearZone = Runnable { _mouseZone.value = 0 }
-    private var lastZone = 0
-    private var lastZoneAt = 0L
+    private val clearFlash = Runnable {
+        flashMask = 0
+        publishMouse()
+    }
 
     private val systemKeys = setOf(
         KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE,
@@ -179,43 +187,44 @@ object HardwareInputBus {
         downCodes.clear()
         lastSeen.clear()
         publish()
-        _mouseZone.value = 0
+        heldMask = 0
+        flashMask = 0
+        publishMouse()
     }
 
     fun setServiceConnected(connected: Boolean) {
         _serviceConnected.value = connected
     }
 
-    fun setMouseZone(zone: Int) {
-        _mouseZone.value = zone
-    }
-
     fun setPreciseMouseActive(active: Boolean) {
-        _preciseMouseActive.value = active
-        if (!active) {
-            heldMouseButtons.clear()
-            _mouseZone.value = 0
+        handler.post {
+            _preciseMouseActive.value = active
+            if (!active) {
+                heldMask = 0
+                publishMouse()
+            }
         }
     }
 
     fun onPreciseButton(code: Int, down: Boolean) {
-        if (down) heldMouseButtons.add(code) else heldMouseButtons.remove(code)
-        _mouseZone.value = heldMouseButtons.lastOrNull() ?: 0
+        handler.post {
+            val bit = maskFor(code)
+            heldMask = if (down) heldMask or bit else heldMask and bit.inv()
+            publishMouse()
+        }
     }
 
     fun onPreciseScroll(durationMs: Long) {
-        flashMouse(3, durationMs)
+        flashMouse(maskFor(3), durationMs)
     }
 
-    
-    fun flashMouse(zone: Int, durationMs: Long = 140L) {
-        val now = SystemClock.uptimeMillis()
-        val merge = zone == lastZone && now - lastZoneAt < durationMs
-        lastZone = zone
-        lastZoneAt = now
-        _mouseZone.value = zone
-        handler.removeCallbacks(clearZone)
-        handler.postDelayed(clearZone, if (merge) durationMs else durationMs.coerceAtLeast(90L))
+    fun flashMouse(mask: Int, durationMs: Long = 140L) {
+        handler.post {
+            flashMask = flashMask or mask
+            publishMouse()
+            handler.removeCallbacks(clearFlash)
+            handler.postDelayed(clearFlash, durationMs.coerceAtLeast(90L))
+        }
     }
 
     private var deviceListener: InputManager.InputDeviceListener? = null

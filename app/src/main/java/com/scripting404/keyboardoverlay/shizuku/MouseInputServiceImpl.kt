@@ -7,93 +7,91 @@ import java.io.InputStreamReader
 class MouseInputServiceImpl : IMouseInputService.Stub() {
 
     private val callbacks = RemoteCallbackList<IMouseEventCallback>()
-    private var process: Process? = null
-    private var readerThread: Thread? = null
+    @Volatile private var process: Process? = null
     @Volatile private var reading = false
+    @Volatile private var destroyed = false
 
-    private val btnRegex = Regex("(BTN_LEFT|BTN_RIGHT|BTN_MIDDLE|BTN_SIDE|BTN_EXTRA)\\s+(DOWN|UP)")
-    private val wheelRegex = Regex("(REL_WHEEL|REL_HWHEEL)\\s+([0-9a-fA-F]{8})")
+    private val numericButton = Regex(":\\s+0001\\s+(011[0-6])\\s+(0000000[01])\\b")
+    private val numericWheel = Regex(":\\s+0002\\s+(0008|0006)\\s+([0-9a-fA-F]{8})\\b")
+    private val labelButton = Regex("\\b(BTN_LEFT|BTN_MOUSE|BTN_RIGHT|BTN_MIDDLE|BTN_SIDE|BTN_EXTRA|BTN_FORWARD|BTN_BACK)\\s+(DOWN|UP)\\b")
+    private val labelWheel = Regex("\\b(REL_WHEEL|REL_HWHEEL)\\s+([0-9a-fA-F]{8})\\b")
 
     init {
-        start()
+        Thread({ loop() }, "mouse-getevent").apply { isDaemon = true }.start()
     }
 
-    private fun codeFor(name: String): Int = when (name) {
-        "BTN_LEFT" -> 1
-        "BTN_RIGHT" -> 2
-        "BTN_MIDDLE" -> 3
-        "BTN_SIDE" -> 4
-        "BTN_EXTRA" -> 5
+    private fun codeForHex(hex: String): Int = when (hex.lowercase()) {
+        "0110" -> 1
+        "0111" -> 2
+        "0112" -> 3
+        "0113", "0116" -> 4
+        "0114", "0115" -> 5
         else -> 0
     }
 
-    private fun start() {
-        if (reading) return
-        try {
-            val p = ProcessBuilder("sh", "-c", "getevent -lt")
-                .redirectErrorStream(true)
-                .start()
-            process = p
-            reading = true
-            val thread = Thread {
-                try {
-                    val reader = BufferedReader(InputStreamReader(p.inputStream))
-                    while (reading) {
-                        val line = reader.readLine() ?: break
-                        handleLine(line)
-                    }
-                } catch (e: Exception) {
-                    broadcastError(e.message ?: "read_error")
-                } finally {
-                    reading = false
+    private fun codeForName(name: String): Int = when (name) {
+        "BTN_LEFT", "BTN_MOUSE" -> 1
+        "BTN_RIGHT" -> 2
+        "BTN_MIDDLE" -> 3
+        "BTN_SIDE", "BTN_BACK" -> 4
+        "BTN_EXTRA", "BTN_FORWARD" -> 5
+        else -> 0
+    }
+
+    private fun loop() {
+        while (!destroyed) {
+            try {
+                val p = ProcessBuilder("sh", "-c", "exec getevent -t")
+                    .redirectErrorStream(true)
+                    .start()
+                process = p
+                reading = true
+                val reader = BufferedReader(InputStreamReader(p.inputStream))
+                while (!destroyed) {
+                    val line = reader.readLine() ?: break
+                    handleLine(line)
                 }
+            } catch (e: Exception) {
+                if (!destroyed) broadcastError(e.message ?: "read_error")
+            } finally {
+                reading = false
+                try { process?.destroy() } catch (_: Exception) {}
             }
-            thread.isDaemon = true
-            thread.start()
-            readerThread = thread
-        } catch (e: Exception) {
-            broadcastError(e.message ?: "spawn_error")
+            if (!destroyed) {
+                try { Thread.sleep(1000) } catch (_: InterruptedException) { return }
+            }
         }
     }
 
     private fun handleLine(line: String) {
-        val btnMatch = btnRegex.find(line)
-        if (btnMatch != null) {
-            val code = codeFor(btnMatch.groupValues[1])
-            val down = btnMatch.groupValues[2] == "DOWN"
-            if (code != 0) broadcastButton(code, down)
+        numericButton.find(line)?.let { m ->
+            val code = codeForHex(m.groupValues[1])
+            if (code != 0) broadcastButton(code, m.groupValues[2].endsWith("1"))
             return
         }
-        val wheelMatch = wheelRegex.find(line)
-        if (wheelMatch != null) {
-            val raw = wheelMatch.groupValues[2].toLong(16).toInt()
-            broadcastScroll(raw)
+        labelButton.find(line)?.let { m ->
+            val code = codeForName(m.groupValues[1])
+            if (code != 0) broadcastButton(code, m.groupValues[2] == "DOWN")
+            return
+        }
+        val wheel = numericWheel.find(line) ?: labelWheel.find(line)
+        if (wheel != null) {
+            val raw = wheel.groupValues[2].toLong(16).toInt()
+            if (raw != 0) broadcastScroll(raw)
         }
     }
 
-    private fun broadcastButton(code: Int, down: Boolean) {
-        val n = callbacks.beginBroadcast()
+    private inline fun broadcast(block: (IMouseEventCallback) -> Unit) {
+        val n = try { callbacks.beginBroadcast() } catch (_: Exception) { return }
         for (i in 0 until n) {
-            try { callbacks.getBroadcastItem(i).onButton(code, down) } catch (_: Exception) {}
+            try { block(callbacks.getBroadcastItem(i)) } catch (_: Exception) {}
         }
         callbacks.finishBroadcast()
     }
 
-    private fun broadcastScroll(delta: Int) {
-        val n = callbacks.beginBroadcast()
-        for (i in 0 until n) {
-            try { callbacks.getBroadcastItem(i).onScroll(delta) } catch (_: Exception) {}
-        }
-        callbacks.finishBroadcast()
-    }
-
-    private fun broadcastError(message: String) {
-        val n = callbacks.beginBroadcast()
-        for (i in 0 until n) {
-            try { callbacks.getBroadcastItem(i).onError(message) } catch (_: Exception) {}
-        }
-        callbacks.finishBroadcast()
-    }
+    private fun broadcastButton(code: Int, down: Boolean) = broadcast { it.onButton(code, down) }
+    private fun broadcastScroll(delta: Int) = broadcast { it.onScroll(delta) }
+    private fun broadcastError(message: String) = broadcast { it.onError(message) }
 
     override fun registerCallback(callback: IMouseEventCallback?) {
         if (callback != null) callbacks.register(callback)
@@ -106,8 +104,10 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     override fun isReading(): Boolean = reading
 
     override fun destroy() {
+        destroyed = true
         reading = false
         try { process?.destroy() } catch (_: Exception) {}
-        callbacks.kill()
+        try { callbacks.kill() } catch (_: Exception) {}
+        System.exit(0)
     }
 }

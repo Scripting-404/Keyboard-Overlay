@@ -110,14 +110,13 @@ class VirtualizerOverlayService : Service() {
             HardwareInputBus.setPreciseMouseActive(false)
             return
         }
-        if (!ShizukuMouseBridge.isAvailable()) {
-            Toast.makeText(this, "Shizuku belum berjalan di perangkat ini", Toast.LENGTH_SHORT).show()
-            AppPrefs.updateVirtualizer(AppPrefs.virtualizer.value.copy(useShizukuMouse = false))
-            return
+        ShizukuMouseBridge.onNeedPermission = {
+            ShizukuMouseBridge.requestPermission(shizukuPermListener)
         }
-        if (ShizukuMouseBridge.hasPermission()) {
-            ShizukuMouseBridge.bind(this)
-        } else {
+        ShizukuMouseBridge.bind(this)
+        if (!ShizukuMouseBridge.isAvailable()) {
+            Toast.makeText(this, "Menunggu Shizuku berjalan... overlay akan tersambung otomatis", Toast.LENGTH_LONG).show()
+        } else if (!ShizukuMouseBridge.hasPermission()) {
             ShizukuMouseBridge.requestPermission(shizukuPermListener)
         }
     }
@@ -393,9 +392,9 @@ class VirtualizerOverlayService : Service() {
             }
         }
         scope.launch {
-            HardwareInputBus.mouseZone.collectLatest { z ->
-                if (z != 0 && mv.hwZone == 0) mv.hwZoneStartAt = SystemClock.uptimeMillis()
-                mv.hwZone = z
+            HardwareInputBus.mouseMask.collectLatest { m ->
+                if (m and mv.hwMask.inv() != 0) mv.hwZoneStartAt = SystemClock.uptimeMillis()
+                mv.hwMask = m
                 mv.invalidate()
             }
         }
@@ -492,14 +491,14 @@ class VirtualizerOverlayService : Service() {
                     (event.pointerCount > 0 && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE)
                 if (isMouse) {
                     val bs = event.buttonState
-                    val zone = when {
-                        bs and MotionEvent.BUTTON_SECONDARY != 0 -> 2
-                        bs and MotionEvent.BUTTON_TERTIARY != 0 -> 3
-                        bs and MotionEvent.BUTTON_BACK != 0 -> 4
-                        bs and MotionEvent.BUTTON_FORWARD != 0 -> 5
-                        else -> 1
-                    }
-                    HardwareInputBus.flashMouse(zone, currentClickAnimMs.toLong())
+                    var mask = 0
+                    if (bs and MotionEvent.BUTTON_PRIMARY != 0) mask = mask or 1
+                    if (bs and MotionEvent.BUTTON_SECONDARY != 0) mask = mask or 2
+                    if (bs and MotionEvent.BUTTON_TERTIARY != 0) mask = mask or 4
+                    if (bs and MotionEvent.BUTTON_BACK != 0) mask = mask or 8
+                    if (bs and MotionEvent.BUTTON_FORWARD != 0) mask = mask or 16
+                    if (mask == 0) mask = 1
+                    HardwareInputBus.flashMouse(mask, currentClickAnimMs.toLong())
                 }
             }
             return false
@@ -685,7 +684,7 @@ class VirtualizerOverlayService : Service() {
     
     private class MouseOverlayView(context: Context) : View(context) {
         var activeZone: Int = 0
-        var hwZone: Int = 0
+        var hwMask: Int = 0
         var hwZoneStartAt: Long = 0L
         var zoneStartAt: Long = 0L
         var hwPresent: Boolean = false
@@ -746,12 +745,13 @@ class VirtualizerOverlayService : Service() {
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val theme = AppPrefs.theme.value
-            val zone = if (activeZone != 0) activeZone else hwZone
+            val mask = if (activeZone != 0) HardwareInputBus.maskFor(activeZone) else hwMask
+            fun on(z: Int) = mask and (1 shl (z - 1)) != 0
             val startedAt = if (activeZone != 0) zoneStartAt else hwZoneStartAt
             val now = SystemClock.uptimeMillis()
             val dur = clickAnimDurationMs.coerceAtLeast(1)
             val t = ((now - startedAt).toFloat() / dur).coerceIn(0f, 1f)
-            val animating = zone != 0 && t < 1f
+            val animating = mask != 0 && t < 1f
 
             val w = width.toFloat()
             val h = height.toFloat()
@@ -788,8 +788,8 @@ class VirtualizerOverlayService : Service() {
             lmbPath.lineTo(pad, topBtnBottom)
             lmbPath.close()
 
-            fillPaint.color = if (zone == 1) activeFill else idleFill
-            fillPaint.alpha = if (zone == 1 && (clickAnim == ClickAnimation.FLASH) ) (255 - (t * 60)).toInt().coerceIn(180, 255) else Color.alpha(fillPaint.color)
+            fillPaint.color = if (on(1)) activeFill else idleFill
+            fillPaint.alpha = if (on(1) && (clickAnim == ClickAnimation.FLASH) ) (255 - (t * 60)).toInt().coerceIn(180, 255) else Color.alpha(fillPaint.color)
             canvas.drawPath(lmbPath, fillPaint)
             fillPaint.alpha = 255
             canvas.drawPath(lmbPath, strokePaint)
@@ -802,11 +802,11 @@ class VirtualizerOverlayService : Service() {
             rmbPath.lineTo(midX + gap, topBtnBottom)
             rmbPath.close()
 
-            fillPaint.color = if (zone == 2) activeFill else idleFill
+            fillPaint.color = if (on(2)) activeFill else idleFill
             canvas.drawPath(rmbPath, fillPaint)
             canvas.drawPath(rmbPath, strokePaint)
 
-            fillPaint.color = if (zone == 3) theme.accentHex.toInt() else Color.argb(230, 14, 20, 48)
+            fillPaint.color = if (on(3)) theme.accentHex.toInt() else Color.argb(230, 14, 20, 48)
             canvas.drawRoundRect(wheelRect, wheelW / 2f, wheelW / 2f, fillPaint)
             canvas.drawRoundRect(wheelRect, wheelW / 2f, wheelW / 2f, strokePaint)
 
@@ -832,7 +832,7 @@ class VirtualizerOverlayService : Service() {
                     RectF(bx, bodyTop + h * 0.06f, bx + btnW, bodyTop + h * 0.06f + btnH),
                     btnW * 0.3f, btnW * 0.3f, Path.Direction.CW
                 )
-                fillPaint.color = if (zone == 4) activeFill else idleFill
+                fillPaint.color = if (on(4)) activeFill else idleFill
                 canvas.drawPath(sideBtnPath, fillPaint)
                 canvas.drawPath(sideBtnPath, strokePaint)
 
@@ -841,7 +841,7 @@ class VirtualizerOverlayService : Service() {
                     RectF(bx, bodyTop + h * 0.06f + btnH + gap, bx + btnW, bodyTop + h * 0.06f + btnH * 2 + gap),
                     btnW * 0.3f, btnW * 0.3f, Path.Direction.CW
                 )
-                fillPaint.color = if (zone == 5) activeFill else idleFill
+                fillPaint.color = if (on(5)) activeFill else idleFill
                 canvas.drawPath(sideBtnPath, fillPaint)
                 canvas.drawPath(sideBtnPath, strokePaint)
 
@@ -849,14 +849,17 @@ class VirtualizerOverlayService : Service() {
                 canvas.drawCircle(w / 2f, h - pad - h * 0.24f, (w * 0.025f).coerceAtLeast(3f), fillPaint)
             }
 
-            if (zone != 0 && clickAnim == ClickAnimation.RIPPLE) {
-                val cx = when (zone) { 1 -> w * 0.27f; 2 -> w * 0.73f; else -> midX }
-                val cy = if (zone == 3) (wheelTop + wheelBottom) / 2f else topBtnBottom * 0.5f
+            if (mask != 0 && clickAnim == ClickAnimation.RIPPLE) {
                 val maxR = w * 0.3f
                 ripplePaint.color = activeFill
                 ripplePaint.alpha = (220 * (1f - t)).toInt().coerceIn(0, 220)
                 ripplePaint.strokeWidth = 4f + 3f * (1f - t)
-                canvas.drawCircle(cx, cy, maxR * t, ripplePaint)
+                for (z in 1..3) {
+                    if (!on(z)) continue
+                    val cx = when (z) { 1 -> w * 0.27f; 2 -> w * 0.73f; else -> midX }
+                    val cy = if (z == 3) (wheelTop + wheelBottom) / 2f else topBtnBottom * 0.5f
+                    canvas.drawCircle(cx, cy, maxR * t, ripplePaint)
+                }
             }
 
             if (bodyScale != 1f) canvas.restore()

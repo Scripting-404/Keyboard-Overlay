@@ -3,8 +3,8 @@ package com.scripting404.keyboardoverlay.shizuku;
 import com.scripting404.keyboardoverlay.shizuku.IMouseEventCallback;
 
 interface IMouseInputService {
-    void registerCallback(IMouseEventCallback callback);
-    void unregisterCallback(IMouseEventCallback callback);
-    boolean isReading();
-    void destroy();
+    void destroy() = 16777114;
+    void registerCallback(IMouseEventCallback callback) = 1;
+    void unregisterCallback(IMouseEventCallback callback) = 2;
+    boolean isReading() = 3;
 }
