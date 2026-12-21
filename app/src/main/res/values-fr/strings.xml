@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keyboard Overlay</string>
+    <string name="tab_setup">Guide</string>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_setting">Réglages</string>
+    <string name="home_status_title">État de l\'overlay</string>
+    <string name="home_start_overlay">Démarrer l\'overlay</string>
+    <string name="home_stop_overlay">Arrêter l\'overlay</string>
+    <string name="home_overlay_active">Actif</string>
+    <string name="home_overlay_inactive">Inactif</string>
+    <string name="grant_overlay">Activer la permission de superposition</string>
+    <string name="grant_notifications">Activer la permission de notifications</string>
+    <string name="grant_accessibility">Activer la lecture des touches physiques</string>
+    <string name="virt_overlay">Virtualiseur Clavier / Souris</string>
+    <string name="virt_notif_text_locked">Overlay actif · verrouillé</string>
+    <string name="virt_notif_text_editing">Mode édition : glisser pour déplacer, pincer pour redimensionner</string>
+    <string name="virt_action_exit">Quitter</string>
+    <string name="virt_action_set">Set</string>
+    <string name="virt_action_save">Enregistrer</string>
+    <string name="virt_toast_edit_on">Mode édition activé : glissez et pincez pour redimensionner</string>
+    <string name="virt_toast_saved_locked">Position enregistrée et verrouillée</string>
+    <string name="code_editor">Code Visuel Personnalisé (JSON)</string>
+    <string name="apply_code">Appliquer et Enregistrer le Code</string>
+    <string name="reset_code">Réinitialiser le Preset</string>
+    <string name="mode_keyboard">Clavier Uniquement</string>
+    <string name="mode_mouse">Curseur de Souris Uniquement</string>
+    <string name="mode_both">Les Deux (Clavier + Souris)</string>
+    <string name="language_label">Langue</string>
+    <string name="follow_system">Suivre le Système</string>
+    <string name="notif_channel_overlay">Overlay Clavier &amp; Souris</string>
+    <string name="hw_input_desc">Lit uniquement les touches du clavier USB/Bluetooth physique, pour allumer l\'overlay. Ne lit pas le contenu de l\'écran et ne modifie pas votre saisie.</string>
+    <string name="info_title">Infos</string>
+    <string name="info_app_desc">Un overlay clavier et souris flottant entièrement personnalisable, par Scripting 404.</string>
+    <string name="support_title">Soutien</string>
+    <string name="support_card_desc">Soutenez ce projet en visitant notre lien</string>
+</resources>

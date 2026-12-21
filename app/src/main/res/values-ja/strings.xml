@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keyboard Overlay</string>
+    <string name="tab_setup">セットアップ</string>
+    <string name="tab_home">ホーム</string>
+    <string name="tab_setting">設定</string>
+    <string name="home_status_title">オーバーレイの状態</string>
+    <string name="home_start_overlay">オーバーレイを開始</string>
+    <string name="home_stop_overlay">オーバーレイを停止</string>
+    <string name="home_overlay_active">有効</string>
+    <string name="home_overlay_inactive">無効</string>
+    <string name="grant_overlay">オーバーレイ表示権限を有効化</string>
+    <string name="grant_notifications">通知権限を有効化</string>
+    <string name="grant_accessibility">物理キー読み取りを有効化</string>
+    <string name="virt_overlay">キーボード・マウス バーチャライザー</string>
+    <string name="virt_notif_text_locked">オーバーレイ有効・ロック中</string>
+    <string name="virt_notif_text_editing">編集モード：ドラッグで移動、ピンチでサイズ変更</string>
+    <string name="virt_action_exit">終了</string>
+    <string name="virt_action_set">Set</string>
+    <string name="virt_action_save">保存</string>
+    <string name="virt_toast_edit_on">編集モードON：ドラッグとピンチでサイズ変更できます</string>
+    <string name="virt_toast_saved_locked">位置を保存してロックしました</string>
+    <string name="code_editor">カスタムビジュアルコード（JSON）</string>
+    <string name="apply_code">コードを適用して保存</string>
+    <string name="reset_code">プリセットにリセット</string>
+    <string name="mode_keyboard">キーボードのみ</string>
+    <string name="mode_mouse">マウスカーソルのみ</string>
+    <string name="mode_both">両方（キーボード＋マウス）</string>
+    <string name="language_label">言語</string>
+    <string name="follow_system">システムに従う</string>
+    <string name="notif_channel_overlay">キーボード＆マウスオーバーレイ</string>
+    <string name="hw_input_desc">物理USB/Bluetoothキーボードのキー入力のみを読み取り、オーバーレイを点灯します。画面内容の読み取りや入力の変更は行いません。</string>
+    <string name="info_title">情報</string>
+    <string name="info_app_desc">Scripting 404による、フルカスタマイズ可能なフローティングキーボード＆マウスオーバーレイ。</string>
+    <string name="support_title">サポート</string>
+    <string name="support_card_desc">リンクにアクセスしてこのプロジェクトを応援してください</string>
+</resources>
