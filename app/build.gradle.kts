@@ -15,7 +15,10 @@ android {
         // CI: versionCode naik otomatis dengan nomor run (wajib untuk Play Store).
         val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = if (ciRun > 0) 100 + ciRun else 4
-        versionName = "1.4.0"
+        versionName = "1.5.0"
+
+        // Kunci tanda tangan feedback, dari secret CI. Jangan ditulis di repo.
+        buildConfigField("String", "FEEDBACK_SECRET", "\"${System.getenv("FEEDBACK_SECRET").orEmpty()}\"")
 
         vectorDrawables {
             useSupportLibrary = true

@@ -43,3 +43,12 @@ Setelah secret terisi, GitHub Actions membuat `Keyboard-Overlay-play-v1.4.N.aab`
 
 ## 4. Contoh Kebijakan Privasi (sesuaikan nama/kontak)
 Keyboard Overlay (Scripting 404) menampilkan tombol keyboard dan mouse yang Anda tekan sebagai overlay di layar. Data penekanan tombol hanya diproses di perangkat Anda secara real-time, tidak disimpan, tidak dikirim, dan tidak dibagikan. Aplikasi meminta izin Shizuku agar dapat membaca perangkat input. Jika Anda mengirim pesan melalui menu masukan, isi pesan Anda dikirim ke developer agar dapat dibaca. Aplikasi tidak memakai iklan, pelacak, atau analitik. Kontak: (isi email Anda).
+
+## Data safety: fitur Send Message (v1.5.0)
+
+Perbarui formulir Data safety dan kebijakan privasi sebelum mengirim rilis:
+
+- Data dikirim hanya saat pengguna menekan Send: isi pesan, model perangkat, versi Android, versi aplikasi, dan ID acak per pemasangan.
+- Tujuan: server developer (Cloudflare Worker) lalu diteruskan ke Discord. Koneksi HTTPS.
+- Server juga mencatat alamat IP dan negara untuk mencegah spam.
+- Pesan di server disimpan 7 hari. Salinan di Discord tidak terhapus otomatis.

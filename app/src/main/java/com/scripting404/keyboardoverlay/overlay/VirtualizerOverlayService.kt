@@ -271,9 +271,23 @@ class VirtualizerOverlayService : Service() {
             val current = AppPrefs.virtualizer.value
             val editing = current.editState == OverlayEditState.EDITING
             kbScaleDetector.onTouchEvent(e)
+            // Mode pakai: setiap jari dilacak sendiri agar bisa kombinasi banyak tombol.
+            if (!editing) {
+                val i = e.actionIndex
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
+                        kv.press(e.getPointerId(i), e.getX(i), e.getY(i))
+                    MotionEvent.ACTION_MOVE ->
+                        for (p in 0 until e.pointerCount) kv.slide(e.getPointerId(p), e.getX(p), e.getY(p))
+                    MotionEvent.ACTION_POINTER_UP -> kv.release(e.getPointerId(i))
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> kv.releaseAll()
+                }
+                return@setOnTouchListener true
+            }
             if (e.pointerCount >= 2) return@setOnTouchListener true
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    kv.releaseAll()
                     if (editing && kv.isInHandleZone(e.x, e.y)) {
                         resizingKbHandle = true
                         kbHandleScaleAtStart = AppPrefs.virtualizer.value.scale
@@ -283,8 +297,7 @@ class VirtualizerOverlayService : Service() {
                     resizingKbHandle = false
                     kx = kbParams.x; ky = kbParams.y; tx = e.rawX; ty = e.rawY
                     draggingKb = false
-                    kv.pressedKeyId = kv.hitTestKey(e.x, e.y)
-                    kv.invalidate()
+                    kv.press(e.getPointerId(0), e.x, e.y)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -312,8 +325,7 @@ class VirtualizerOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     resizingKbHandle = false
-                    kv.pressedKeyId = null
-                    kv.invalidate()
+                    kv.releaseAll()
                     if (draggingKb) {
                         AppPrefs.updateVirtualizer(AppPrefs.virtualizer.value.copy(kbX = kbParams.x, kbY = kbParams.y))
                     }
@@ -561,10 +573,10 @@ class VirtualizerOverlayService : Service() {
         var keys: List<CustomKeySpec> = emptyList()
         var slant: Float = 0.22f
         var showHandle: Boolean = false
-        var pressedKeyId: String? = null
+        private val touches = HashMap<Int, String>()
+        private val touchStart = HashMap<String, Long>()
         var hardwarePressedKeys: Set<String> = emptySet()
         val hardwarePressStart = HashMap<String, Long>()
-        var touchPressStart: Long = 0L
         var keyAnim: KeyboardAnimation = KeyboardAnimation.INSTANT
         var keyAnimDurationMs: Int = 90
 
@@ -583,9 +595,29 @@ class VirtualizerOverlayService : Service() {
         private val keyPath = Path()
 
         fun hitTestKey(x: Float, y: Float): String? {
-            val id = rectMap.entries.firstOrNull { it.value.contains(x, y) }?.key
-            if (id != null) touchPressStart = SystemClock.uptimeMillis()
-            return id
+            return rectMap.entries.firstOrNull { it.value.contains(x, y) }?.key
+        }
+
+        fun press(pointer: Int, x: Float, y: Float) {
+            val id = hitTestKey(x, y) ?: return
+            if (!touches.containsValue(id)) touchStart[id] = SystemClock.uptimeMillis()
+            touches[pointer] = id
+            invalidate()
+        }
+
+        fun slide(pointer: Int, x: Float, y: Float) {
+            if (hitTestKey(x, y) == touches[pointer]) return
+            release(pointer)
+            press(pointer, x, y)
+        }
+
+        fun release(pointer: Int) {
+            if (touches.remove(pointer) != null) invalidate()
+        }
+
+        fun releaseAll() {
+            touches.clear()
+            invalidate()
         }
 
         fun isInHandleZone(x: Float, y: Float): Boolean {
@@ -640,10 +672,10 @@ class VirtualizerOverlayService : Service() {
                 var r = RectF(left, top, right, bottom)
                 rectMap[k.id] = r
 
-                val isTouch = pressedKeyId == k.id
+                val isTouch = touches.containsValue(k.id)
                 val isHw = hardwarePressedKeys.contains(k.id)
                 val isActive = isTouch || isHw
-                val startedAt = if (isHw) hardwarePressStart[k.id] ?: now else if (isTouch) touchPressStart else now
+                val startedAt = if (isHw) hardwarePressStart[k.id] ?: now else if (isTouch) touchStart[k.id] ?: now else now
                 val elapsed = (now - startedAt).coerceAtLeast(0L)
                 val dur = keyAnimDurationMs.coerceAtLeast(1)
                 val t = (elapsed.toFloat() / dur).coerceIn(0f, 1f)

@@ -13,6 +13,8 @@ jobs:
   build-and-release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      FEEDBACK_SECRET: ${{ secrets.APP_SECRET }}
 
     steps:
       - name: Checkout repository
@@ -64,7 +66,7 @@ jobs:
           mkdir -p release_out
           APK_FILE=$(find app/build/outputs/apk/direct/release -name "*.apk" | head -n 1)
           echo "Found APK: $APK_FILE"
-          cp "$APK_FILE" "release_out/Keyboard-Overlay-v1.4.${{ github.run_number }}.apk"
+          cp "$APK_FILE" "release_out/Keyboard-Overlay-v1.5.${{ github.run_number }}.apk"
           ls -lh release_out/
 
       - name: Build Play Store AAB
@@ -79,7 +81,7 @@ jobs:
           mkdir -p play_out
           AAB_FILE=$(find app/build/outputs/bundle/playRelease -name "*.aab" | head -n 1)
           echo "Found AAB: $AAB_FILE"
-          cp "$AAB_FILE" "play_out/Keyboard-Overlay-play-v1.4.${{ github.run_number }}.aab"
+          cp "$AAB_FILE" "play_out/Keyboard-Overlay-play-v1.5.${{ github.run_number }}.aab"
           ls -lh play_out/
 
       - name: Upload APK workflow artifact
@@ -98,8 +100,8 @@ jobs:
       - name: Auto-Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.${{ github.run_number }}
-          name: Keyboard Overlay v1.4.${{ github.run_number }}
+          tag_name: v1.5.${{ github.run_number }}
+          name: Keyboard Overlay v1.5.${{ github.run_number }}
           files: release_out/*.apk
           body: |
             ## Keyboard Overlay (Scripting 404)
