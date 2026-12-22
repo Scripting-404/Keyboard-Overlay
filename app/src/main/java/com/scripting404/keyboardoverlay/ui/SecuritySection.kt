@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scripting404.keyboardoverlay.BuildConfig
 import com.scripting404.keyboardoverlay.data.AppIntegrity
 import com.scripting404.keyboardoverlay.data.AppRisk
 import com.scripting404.keyboardoverlay.data.IntegrityStatus
@@ -59,30 +60,34 @@ fun SecuritySection(accent: Color, surface: Color) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Keamanan Aplikasi", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (BuildConfig.FULL_APP_SCANNER) {
+                Text(
+                    "Pindai semua aplikasi terpasang untuk menemukan aplikasi tersembunyi (tanpa ikon di launcher) dan aplikasi yang memegang akses sensitif: aksesibilitas, pembaca notifikasi, admin perangkat, tampil di atas aplikasi lain, pemasang aplikasi, dan SMS.",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
             Text(
-                "Pindai semua aplikasi terpasang untuk menemukan aplikasi tersembunyi (tanpa ikon di launcher) dan aplikasi yang memegang akses sensitif: aksesibilitas, pembaca notifikasi, admin perangkat, tampil di atas aplikasi lain, pemasang aplikasi, dan SMS.",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.8f)
-            )
-            Text(
-                "Perlindungan aktif: backup data dimatikan · lalu lintas jaringan hanya HTTPS · Shizuku diverifikasi (hanya UID shell/root) · aliran mouse hanya untuk aplikasi ini · kode rilis diacak (R8/ProGuard).",
+                "Perlindungan aktif: backup data dimatikan · lalu lintas jaringan hanya HTTPS · Shizuku diverifikasi (hanya UID shell/root) · aliran mouse/keyboard hanya untuk aplikasi ini · ketikan hanya ditampilkan di layar, tidak disimpan atau dikirim · kode rilis diacak (R8/ProGuard).",
                 fontSize = 11.sp,
                 color = Color.White.copy(alpha = 0.6f)
             )
             integrity?.let { IntegrityRow(it) }
-            Button(
-                enabled = !scanning,
-                onClick = {
-                    scanning = true
-                    scope.launch {
-                        result = withContext(Dispatchers.Default) { SecurityScanner.scan(ctx) }
-                        scanning = false
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (scanning) "Memindai..." else "Pindai Sekarang", fontSize = 12.sp) }
+            if (BuildConfig.FULL_APP_SCANNER) {
+                Button(
+                    enabled = !scanning,
+                    onClick = {
+                        scanning = true
+                        scope.launch {
+                            result = withContext(Dispatchers.Default) { SecurityScanner.scan(ctx) }
+                            scanning = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (scanning) "Memindai..." else "Pindai Sekarang", fontSize = 12.sp) }
+            }
 
-            val r = result
+            val r = if (BuildConfig.FULL_APP_SCANNER) result else null
             if (r != null) {
                 Text(
                     "${r.totalUserApps} aplikasi dipindai · ${r.hiddenApps.size} tersembunyi · ${r.flagged.size} perlu diperiksa",

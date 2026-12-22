@@ -49,6 +49,7 @@ object HardwareInputBus {
     // keyCode (fisik, sudah membedakan kiri/kanan) -> id spesifik sisi (mis. "shift_l")
     private val downCodes = HashMap<Int, String>()
     private val lastSeen = HashMap<Int, Long>()
+    private val keyDevice = HashMap<Int, Int>()
 
     // Alias umum: dipublikasikan BERSAMA id spesifik sisi, supaya layout lama yang
     // cuma punya satu tombol "shift"/"ctrl"/"alt"/"win" tetap menyala walau yang
@@ -153,6 +154,109 @@ object HardwareInputBus {
             event.keyCode !in systemKeys && keyMap.containsKey(event.keyCode)
     }
 
+    // Kode evdev Linux (dibaca Shizuku lewat getevent) -> keyCode Android.
+    private val linuxToAndroid: Map<Int, Int> by lazy {
+        val m = HashMap<Int, Int>()
+        m[1] = KeyEvent.KEYCODE_ESCAPE
+        val digits = intArrayOf(
+            KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_5,
+            KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_7, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_9, KeyEvent.KEYCODE_0
+        )
+        for (i in 0 until 10) m[2 + i] = digits[i]
+        m[12] = KeyEvent.KEYCODE_MINUS
+        m[13] = KeyEvent.KEYCODE_EQUALS
+        m[14] = KeyEvent.KEYCODE_DEL
+        m[15] = KeyEvent.KEYCODE_TAB
+        val row1 = intArrayOf(
+            KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_T,
+            KeyEvent.KEYCODE_Y, KeyEvent.KEYCODE_U, KeyEvent.KEYCODE_I, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_P
+        )
+        for (i in 0 until 10) m[16 + i] = row1[i]
+        m[26] = KeyEvent.KEYCODE_LEFT_BRACKET
+        m[27] = KeyEvent.KEYCODE_RIGHT_BRACKET
+        m[28] = KeyEvent.KEYCODE_ENTER
+        m[29] = KeyEvent.KEYCODE_CTRL_LEFT
+        val row2 = intArrayOf(
+            KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_G,
+            KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_J, KeyEvent.KEYCODE_K, KeyEvent.KEYCODE_L
+        )
+        for (i in 0 until 9) m[30 + i] = row2[i]
+        m[39] = KeyEvent.KEYCODE_SEMICOLON
+        m[40] = KeyEvent.KEYCODE_APOSTROPHE
+        m[41] = KeyEvent.KEYCODE_GRAVE
+        m[42] = KeyEvent.KEYCODE_SHIFT_LEFT
+        m[43] = KeyEvent.KEYCODE_BACKSLASH
+        val row3 = intArrayOf(
+            KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_V,
+            KeyEvent.KEYCODE_B, KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_M
+        )
+        for (i in 0 until 7) m[44 + i] = row3[i]
+        m[51] = KeyEvent.KEYCODE_COMMA
+        m[52] = KeyEvent.KEYCODE_PERIOD
+        m[53] = KeyEvent.KEYCODE_SLASH
+        m[54] = KeyEvent.KEYCODE_SHIFT_RIGHT
+        m[55] = KeyEvent.KEYCODE_NUMPAD_MULTIPLY
+        m[56] = KeyEvent.KEYCODE_ALT_LEFT
+        m[57] = KeyEvent.KEYCODE_SPACE
+        m[58] = KeyEvent.KEYCODE_CAPS_LOCK
+        val fkeys = intArrayOf(
+            KeyEvent.KEYCODE_F1, KeyEvent.KEYCODE_F2, KeyEvent.KEYCODE_F3, KeyEvent.KEYCODE_F4, KeyEvent.KEYCODE_F5,
+            KeyEvent.KEYCODE_F6, KeyEvent.KEYCODE_F7, KeyEvent.KEYCODE_F8, KeyEvent.KEYCODE_F9, KeyEvent.KEYCODE_F10
+        )
+        for (i in 0 until 10) m[59 + i] = fkeys[i]
+        m[69] = KeyEvent.KEYCODE_NUM_LOCK
+        m[70] = KeyEvent.KEYCODE_SCROLL_LOCK
+        m[71] = KeyEvent.KEYCODE_NUMPAD_7
+        m[72] = KeyEvent.KEYCODE_NUMPAD_8
+        m[73] = KeyEvent.KEYCODE_NUMPAD_9
+        m[74] = KeyEvent.KEYCODE_NUMPAD_SUBTRACT
+        m[75] = KeyEvent.KEYCODE_NUMPAD_4
+        m[76] = KeyEvent.KEYCODE_NUMPAD_5
+        m[77] = KeyEvent.KEYCODE_NUMPAD_6
+        m[78] = KeyEvent.KEYCODE_NUMPAD_ADD
+        m[79] = KeyEvent.KEYCODE_NUMPAD_1
+        m[80] = KeyEvent.KEYCODE_NUMPAD_2
+        m[81] = KeyEvent.KEYCODE_NUMPAD_3
+        m[82] = KeyEvent.KEYCODE_NUMPAD_0
+        m[83] = KeyEvent.KEYCODE_NUMPAD_DOT
+        m[87] = KeyEvent.KEYCODE_F11
+        m[88] = KeyEvent.KEYCODE_F12
+        m[96] = KeyEvent.KEYCODE_NUMPAD_ENTER
+        m[97] = KeyEvent.KEYCODE_CTRL_RIGHT
+        m[98] = KeyEvent.KEYCODE_NUMPAD_DIVIDE
+        m[99] = KeyEvent.KEYCODE_SYSRQ
+        m[100] = KeyEvent.KEYCODE_ALT_RIGHT
+        m[102] = KeyEvent.KEYCODE_MOVE_HOME
+        m[103] = KeyEvent.KEYCODE_DPAD_UP
+        m[104] = KeyEvent.KEYCODE_PAGE_UP
+        m[105] = KeyEvent.KEYCODE_DPAD_LEFT
+        m[106] = KeyEvent.KEYCODE_DPAD_RIGHT
+        m[107] = KeyEvent.KEYCODE_MOVE_END
+        m[108] = KeyEvent.KEYCODE_DPAD_DOWN
+        m[109] = KeyEvent.KEYCODE_PAGE_DOWN
+        m[110] = KeyEvent.KEYCODE_INSERT
+        m[111] = KeyEvent.KEYCODE_FORWARD_DEL
+        m[119] = KeyEvent.KEYCODE_BREAK
+        m[125] = KeyEvent.KEYCODE_META_LEFT
+        m[126] = KeyEvent.KEYCODE_META_RIGHT
+        m
+    }
+
+    fun onShizukuKey(linuxCode: Int, down: Boolean) {
+        val androidCode = linuxToAndroid[linuxCode] ?: return
+        handler.post {
+            val id = mapKeyCodeToId(androidCode) ?: return@post
+            if (down) {
+                downCodes[androidCode] = id
+                lastSeen[androidCode] = SystemClock.uptimeMillis()
+            } else {
+                downCodes.remove(androidCode)
+                lastSeen.remove(androidCode)
+            }
+            publish()
+        }
+    }
+
     fun onKeyEvent(event: KeyEvent) {
         if (!isHardwareKeyboardEvent(event)) return
         val id = mapKeyCodeToId(event.keyCode) ?: return
@@ -160,10 +264,12 @@ object HardwareInputBus {
             KeyEvent.ACTION_DOWN -> {
                 downCodes[event.keyCode] = id
                 lastSeen[event.keyCode] = SystemClock.uptimeMillis()
+                keyDevice[event.keyCode] = event.deviceId
             }
             KeyEvent.ACTION_UP -> {
                 downCodes.remove(event.keyCode)
                 lastSeen.remove(event.keyCode)
+                keyDevice.remove(event.keyCode)
             }
             else -> return
         }
@@ -197,9 +303,17 @@ object HardwareInputBus {
     }
 
     
+    private fun removeDeviceKeys(deviceId: Int) {
+        val codes = keyDevice.entries.filter { it.value == deviceId }.map { it.key }
+        if (codes.isEmpty()) return
+        codes.forEach { downCodes.remove(it); lastSeen.remove(it); keyDevice.remove(it) }
+        publish()
+    }
+
     fun clear() {
         downCodes.clear()
         lastSeen.clear()
+        keyDevice.clear()
         publish()
         heldMask = 0
         flashMask = 0
@@ -253,7 +367,11 @@ object HardwareInputBus {
             val im = context.applicationContext.getSystemService(Context.INPUT_SERVICE) as InputManager
             val l = object : InputManager.InputDeviceListener {
                 override fun onInputDeviceAdded(deviceId: Int) { refreshDevices() }
-                override fun onInputDeviceRemoved(deviceId: Int) { refreshDevices(); clear() }
+                override fun onInputDeviceRemoved(deviceId: Int) {
+                    refreshDevices()
+                    removeDeviceKeys(deviceId)
+                    if (!_keyboardPresent.value) clear()
+                }
                 override fun onInputDeviceChanged(deviceId: Int) { refreshDevices() }
             }
             im.registerInputDeviceListener(l, handler)

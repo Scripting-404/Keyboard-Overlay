@@ -49,6 +49,7 @@ object ShizukuMouseBridge {
 
     var onButton: ((Int, Boolean) -> Unit)? = null
     var onScroll: ((Int) -> Unit)? = null
+    var onKey: ((Int, Boolean) -> Unit)? = null
     var onStatus: ((String) -> Unit)? = null
     var onNeedPermission: (() -> Unit)? = null
 
@@ -58,6 +59,9 @@ object ShizukuMouseBridge {
         }
         override fun onScroll(deltaSteps: Int) {
             this@ShizukuMouseBridge.onScroll?.invoke(deltaSteps)
+        }
+        override fun onKey(linuxCode: Int, down: Boolean) {
+            this@ShizukuMouseBridge.onKey?.invoke(linuxCode, down)
         }
         override fun onError(message: String) {
             onStatus?.invoke("error:$message")

@@ -52,6 +52,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.scripting404.keyboardoverlay.BuildConfig
 import com.scripting404.keyboardoverlay.R
 import com.scripting404.keyboardoverlay.data.AppPrefs
 import com.scripting404.keyboardoverlay.data.AppTranslator
@@ -275,7 +276,8 @@ private fun HomeScreen(theme: ThemeColors) {
             }
         }
 
-        if (!hasOverlayPerm || !hasNotifPerm || !hasAccessibility) {
+        val needKeyInput = !preciseActive && !(BuildConfig.ACCESSIBILITY_FALLBACK && hasAccessibility)
+        if (!hasOverlayPerm || !hasNotifPerm || needKeyInput) {
             SectionCard(surface) {
                 Text("Izin Diperlukan", fontWeight = FontWeight.Bold, color = Color.White)
                 if (!hasOverlayPerm) {
@@ -290,9 +292,19 @@ private fun HomeScreen(theme: ThemeColors) {
                         notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                if (!hasAccessibility) {
-                    PermissionRow(trs(R.string.grant_accessibility), accent) {
-                        PermissionHelper.openAccessibilitySettings(ctx)
+                if (needKeyInput) {
+                    Text(
+                        "Keyboard & mouse terbaca di semua aplikasi lewat Shizuku. Nyalakan Shizuku lalu aktifkan opsinya di tab Setting.",
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                    if (BuildConfig.ACCESSIBILITY_FALLBACK) {
+                        PermissionRow(trs(R.string.grant_accessibility), accent) {
+                            PermissionHelper.openAccessibilitySettings(ctx)
+                        }
+                        PermissionRow("Sakelar aksesibilitas abu-abu? Buka Info Aplikasi, menu ⋮, pilih Izinkan pengaturan terbatas", accent) {
+                            PermissionHelper.openAppDetails(ctx)
+                        }
                     }
                 }
             }
@@ -869,7 +881,7 @@ private fun InfoSupportSection(accent: Color, surface: Color) {
     SectionCard(surface) {
         Text(trs(R.string.info_title), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(trs(R.string.info_app_desc), fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
-        Text("Keyboard Overlay v1.2.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
+        Text("Keyboard Overlay v1.4.0 · Scripting 404", fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f))
     }
 
     Card(

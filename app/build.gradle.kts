@@ -6,14 +6,16 @@ plugins {
 
 android {
     namespace = "com.scripting404.keyboardoverlay"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.scripting404.keyboardoverlay"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        targetSdk = 36
+        // CI: versionCode naik otomatis dengan nomor run (wajib untuk Play Store).
+        val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = if (ciRun > 0) 100 + ciRun else 4
+        versionName = "1.4.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -29,6 +31,30 @@ android {
             "EXPECTED_SIGNATURE_SHA256",
             "\"${(project.findProperty("RELEASE_SHA256") as String?).orEmpty()}\""
         )
+    }
+
+    flavorDimensions += "dist"
+    productFlavors {
+        // APK langsung (GitHub): keyboard dibaca lewat Shizuku, plus layanan
+        // aksesibilitas opsional sebagai cadangan dan pemindai keamanan penuh.
+        create("direct") {
+            dimension = "dist"
+            buildConfigField("boolean", "ACCESSIBILITY_FALLBACK", "true")
+            buildConfigField("boolean", "FULL_APP_SCANNER", "true")
+        }
+        // Varian Google Play: tanpa AccessibilityService, tanpa QUERY_ALL_PACKAGES,
+        // tanpa izin pengecualian baterai. Input dibaca lewat Shizuku.
+        create("play") {
+            dimension = "dist"
+            buildConfigField("boolean", "ACCESSIBILITY_FALLBACK", "false")
+            buildConfigField("boolean", "FULL_APP_SCANNER", "false")
+        }
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     signingConfigs {

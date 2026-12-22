@@ -203,9 +203,19 @@ object AppPrefs {
             val root = JSONObject(jsonStr)
             val arr: JSONArray = root.optJSONArray("keys") ?: return emptyList()
             val out = mutableListOf<CustomKeySpec>()
+            val sideOverride = HashMap<Int, String>()
+            for (base in listOf("shift", "ctrl", "alt", "win")) {
+                val idx = (0 until arr.length()).filter { arr.getJSONObject(it).optString("id", "") == base }
+                if (idx.size >= 2) {
+                    val sorted = idx.sortedBy { arr.getJSONObject(it).optDouble("x", it.toDouble()) }
+                    sideOverride[sorted.first()] = base + "_l"
+                    sideOverride[sorted.last()] = base + "_r"
+                }
+            }
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val id = o.optString("id", "k$i")
+                val originalId = o.optString("id", "k$i")
+                val id = sideOverride[i] ?: originalId
                 out.add(
                     CustomKeySpec(
                         id = id,
@@ -218,7 +228,7 @@ object AppPrefs {
                         activeColorHex = parseHexColor(o.optString("active", "#FFE8355E"), 0xFFE8355E),
                         borderColorHex = parseHexColor(o.optString("border", "#FFFFFFFF"), 0xFFFFFFFF),
                         textColorHex = parseHexColor(o.optString("text", "#FFFFFFFF"), 0xFFFFFFFF),
-                        selected = selectedIds.contains(id)
+                        selected = selectedIds.contains(id) || selectedIds.contains(originalId)
                     )
                 )
             }

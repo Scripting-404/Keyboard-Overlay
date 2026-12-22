@@ -87,8 +87,10 @@ class VirtualizerOverlayService : Service() {
             return
         }
         registerActionReceiver()
+        registerScreenOffReceiver()
         ShizukuMouseBridge.onButton = { code, down -> HardwareInputBus.onPreciseButton(code, down) }
         ShizukuMouseBridge.onScroll = { d -> HardwareInputBus.onPreciseScroll(d) }
+        ShizukuMouseBridge.onKey = { c, d -> HardwareInputBus.onShizukuKey(c, d) }
         ShizukuMouseBridge.onStatus = { s ->
             if (s == "untrusted_shizuku") {
                 Toast.makeText(this, "Shizuku ditolak: server bukan UID shell/root", Toast.LENGTH_LONG).show()
@@ -152,6 +154,22 @@ class VirtualizerOverlayService : Service() {
     private fun refreshNotification() {
         val cfg = AppPrefs.virtualizer.value
         try { nm.notify(NOTIF_ID, buildNotification(cfg.editState)) } catch (_: Exception) {}
+    }
+
+    private var screenOffReceiver: BroadcastReceiver? = null
+
+    private fun registerScreenOffReceiver() {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                HardwareInputBus.clear()
+            }
+        }
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
+            else registerReceiver(r, filter)
+            screenOffReceiver = r
+        } catch (_: Exception) {}
     }
 
     private fun registerActionReceiver() {
@@ -526,6 +544,8 @@ class VirtualizerOverlayService : Service() {
         AppPrefs.setOverlayEditState(OverlayEditState.LOCKED)
         actionReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         actionReceiver = null
+        screenOffReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        screenOffReceiver = null
         scope.cancel()
         kbView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         mouseView?.let { try { wm.removeView(it) } catch (_: Exception) {} }

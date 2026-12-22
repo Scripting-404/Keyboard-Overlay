@@ -1,4 +1,4 @@
-name: Build & Release Keyboard Overlay APK
+name: Build & Release Keyboard Overlay
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -32,7 +32,9 @@ jobs:
             echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "HAS_UPLOAD_KEY=true" >> "$GITHUB_ENV"
           else
+            echo "::warning::Secret KEYSTORE_BASE64 belum diisi. APK memakai kunci sementara (tidak bisa di-update di atas versi lama) dan AAB Play Store tidak dibuat."
             keytool -genkeypair -v \
               -keystore "$RUNNER_TEMP/release.jks" \
               -alias keyboardoverlay \
@@ -43,21 +45,32 @@ jobs:
             echo "KEYSTORE_PASSWORD=scripting404" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=keyboardoverlay" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=scripting404" >> "$GITHUB_ENV"
+            echo "HAS_UPLOAD_KEY=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Setup Gradle 8.9
+      - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
 
-      - name: Build Release APK
+      - name: Build Direct APK (GitHub)
         run: |
-          gradle assembleRelease --stacktrace
+          gradle assembleDirectRelease --stacktrace
           mkdir -p release_out
-          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          APK_FILE=$(find app/build/outputs/apk/direct/release -name "*.apk" | head -n 1)
           echo "Found APK: $APK_FILE"
-          cp "$APK_FILE" "release_out/Keyboard-Overlay-v1.0.${{ github.run_number }}.apk"
+          cp "$APK_FILE" "release_out/Keyboard-Overlay-v1.4.${{ github.run_number }}.apk"
           ls -lh release_out/
+
+      - name: Build Play Store AAB
+        if: env.HAS_UPLOAD_KEY == 'true'
+        run: |
+          gradle bundlePlayRelease --stacktrace
+          mkdir -p play_out
+          AAB_FILE=$(find app/build/outputs/bundle/playRelease -name "*.aab" | head -n 1)
+          echo "Found AAB: $AAB_FILE"
+          cp "$AAB_FILE" "play_out/Keyboard-Overlay-play-v1.4.${{ github.run_number }}.aab"
+          ls -lh play_out/
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
@@ -65,22 +78,22 @@ jobs:
           name: Keyboard-Overlay-APK
           path: release_out/*.apk
 
+      - name: Upload Play AAB workflow artifact (privat, tidak dipublikasikan)
+        if: env.HAS_UPLOAD_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Keyboard-Overlay-Play-AAB
+          path: play_out/*.aab
+
       - name: Auto-Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Keyboard Overlay v1.0.${{ github.run_number }}
+          tag_name: v1.4.${{ github.run_number }}
+          name: Keyboard Overlay v1.4.${{ github.run_number }}
+          files: release_out/*.apk
           body: |
             ## Keyboard Overlay (Scripting 404)
             - Build otomatis dari commit `${{ github.sha }}`
-            - Overlay keyboard & mouse mengambang, bisa digeser/diubah ukuran (mode edit via notifikasi: Set/Save/Exit)
-            - Preset keyboard (Gaming/Standar/Ringkas/Macro/Kustom JSON) & profil mouse (Standar/Gaming)
-            - Animasi klik mouse & tombol keyboard yang bisa diatur
-            - Dukungan Shizuku opsional untuk akurasi klik mouse penuh
-            - Tema preset + tema kustom (warna bebas), 2 tab Home/Setting, UI fullscreen
-            - Multi-bahasa (id/en/es/ja/zh/pt/fr + lainnya mengikuti bahasa sistem)
-          files: release_out/*.apk
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            - Keyboard & mouse overlay terbaca di semua aplikasi lewat Shizuku (tanpa bergantung pada layanan aksesibilitas)
+            - Layanan aksesibilitas tetap tersedia sebagai cadangan di APK ini
+            - Pemindai keamanan aplikasi tersembunyi, card Linkvertise gelombang warna

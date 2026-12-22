@@ -16,6 +16,7 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     private val numericButton = Regex(":\\s+0001\\s+(011[0-6])\\s+(0000000[01])\\b")
     private val numericWheel = Regex(":\\s+0002\\s+(0008|0006)\\s+([0-9a-fA-F]{8})\\b")
     private val labelButton = Regex("\\b(BTN_LEFT|BTN_MOUSE|BTN_RIGHT|BTN_MIDDLE|BTN_SIDE|BTN_EXTRA|BTN_FORWARD|BTN_BACK)\\s+(DOWN|UP)\\b")
+    private val numericKey = Regex(":\\s+0001\\s+([0-9a-fA-F]{4})\\s+(0000000[01])\\b")
     private val labelWheel = Regex("\\b(REL_WHEEL|REL_HWHEEL)\\s+([0-9a-fA-F]{8})\\b")
 
     init {
@@ -66,6 +67,9 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     }
 
     private fun handleLine(line: String) {
+        if (!line.contains("0001") && !line.contains("0002") &&
+            !line.contains("BTN_") && !line.contains("REL_")
+        ) return
         numericButton.find(line)?.let { m ->
             val code = codeForHex(m.groupValues[1])
             if (code != 0) broadcastButton(code, m.groupValues[2].endsWith("1"))
@@ -74,6 +78,11 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
         labelButton.find(line)?.let { m ->
             val code = codeForName(m.groupValues[1])
             if (code != 0) broadcastButton(code, m.groupValues[2] == "DOWN")
+            return
+        }
+        numericKey.find(line)?.let { m ->
+            val code = m.groupValues[1].toInt(16)
+            if (code in 1..0xFF) broadcastKey(code, m.groupValues[2].endsWith("1"))
             return
         }
         val wheel = numericWheel.find(line) ?: labelWheel.find(line)
@@ -94,6 +103,7 @@ class MouseInputServiceImpl : IMouseInputService.Stub() {
     private fun broadcastButton(code: Int, down: Boolean) = broadcast { it.onButton(code, down) }
     private fun broadcastScroll(delta: Int) = broadcast { it.onScroll(delta) }
     private fun broadcastError(message: String) = broadcast { it.onError(message) }
+    private fun broadcastKey(code: Int, down: Boolean) = broadcast { it.onKey(code, down) }
 
     private fun isOwner(): Boolean {
         val uid = Binder.getCallingUid()

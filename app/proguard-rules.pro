@@ -67,3 +67,7 @@
 -keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseInputService$Stub$Proxy { *; }
 -keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseEventCallback$Stub { *; }
 -keep,allowobfuscation class com.scripting404.keyboardoverlay.shizuku.IMouseEventCallback$Stub$Proxy { *; }
+
+# Layanan aksesibilitas (varian direct) dipanggil framework lewat manifest.
+# Jaga nama & anggotanya supaya pembaca tombol cadangan tidak rusak oleh R8.
+-keep class com.scripting404.keyboardoverlay.overlay.HardwareKeyAccessibilityService { *; }
