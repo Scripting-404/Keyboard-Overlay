@@ -55,7 +55,12 @@ jobs:
 
       - name: Build Direct APK (GitHub)
         run: |
-          gradle assembleDirectRelease --stacktrace
+          for i in 1 2 3; do
+            if gradle assembleDirectRelease --stacktrace; then break; fi
+            if [ "$i" = "3" ]; then echo "Build gagal 3x"; exit 1; fi
+            echo "Percobaan $i gagal (kemungkinan unduhan dependensi dibatasi), mengulang dalam 60 detik..."
+            sleep 60
+          done
           mkdir -p release_out
           APK_FILE=$(find app/build/outputs/apk/direct/release -name "*.apk" | head -n 1)
           echo "Found APK: $APK_FILE"
@@ -65,7 +70,12 @@ jobs:
       - name: Build Play Store AAB
         if: env.HAS_UPLOAD_KEY == 'true'
         run: |
-          gradle bundlePlayRelease --stacktrace
+          for i in 1 2 3; do
+            if gradle bundlePlayRelease --stacktrace; then break; fi
+            if [ "$i" = "3" ]; then echo "Build gagal 3x"; exit 1; fi
+            echo "Percobaan $i gagal, mengulang dalam 60 detik..."
+            sleep 60
+          done
           mkdir -p play_out
           AAB_FILE=$(find app/build/outputs/bundle/playRelease -name "*.aab" | head -n 1)
           echo "Found AAB: $AAB_FILE"
